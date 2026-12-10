@@ -1,0 +1,6 @@
+{
+  "name": "PromptShelf",
+  "description": "A developer prompt library to save, organize, tag, search, and share AI prompts locally.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
