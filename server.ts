@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {
+  UPLOADS_DIR,
+  checkDatabaseHealth,
+  closeDatabase,
   createCategory,
   createPrompt,
   deleteCategory,
@@ -29,7 +32,20 @@ async function startServer() {
   const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json({ limit: '5mb' }));
-  app.use('/uploads', express.static(path.resolve(process.cwd(), 'data', 'uploads')));
+  app.use('/uploads', express.static(UPLOADS_DIR));
+
+  app.get('/api/health', (_req, res) => {
+    try {
+      const dbOk = checkDatabaseHealth();
+      if (!dbOk) {
+        res.status(503).json({ status: 'error' });
+        return;
+      }
+      res.json({ status: 'ok', uptime: Math.floor(process.uptime()) });
+    } catch {
+      res.status(503).json({ status: 'error' });
+    }
+  });
 
   // Categories
   app.get('/api/categories', (_req, res) => {
@@ -277,8 +293,22 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`PromptShelf server listening on http://localhost:${PORT}`);
+    console.log(`PromptHub server listening on http://localhost:${PORT}`);
   });
+
+  const shutdown = () => {
+    httpServer.close(() => {
+      closeDatabase();
+      process.exit(0);
+    });
+    setTimeout(() => {
+      closeDatabase();
+      process.exit(0);
+    }, 5000).unref();
+  };
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 startServer();

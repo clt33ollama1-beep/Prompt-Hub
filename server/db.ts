@@ -4,12 +4,22 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Category, PromptInput, PromptItem, SortOption, TagSummary } from '../src/types/prompt.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
-const DB_PATH = path.join(DATA_DIR, 'promptshelf.db');
+export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'));
+export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
+const LEGACY_DB_PATH = path.join(DATA_DIR, 'promptshelf.db');
+export const DB_PATH = path.join(DATA_DIR, 'prompthub.db');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
+if (!fs.existsSync(DB_PATH) && fs.existsSync(LEGACY_DB_PATH)) {
+  fs.renameSync(LEGACY_DB_PATH, DB_PATH);
+  for (const suffix of ['-wal', '-shm']) {
+    if (fs.existsSync(`${LEGACY_DB_PATH}${suffix}`)) {
+      fs.renameSync(`${LEGACY_DB_PATH}${suffix}`, `${DB_PATH}${suffix}`);
+    }
+  }
+}
 
 const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL;');
@@ -971,4 +981,17 @@ export function importLibrary(payload: {
   }
 
   return { importedPrompts, importedCategories };
+}
+
+export function checkDatabaseHealth(): boolean {
+  const row = db.prepare('SELECT 1 AS ok').get() as { ok: number } | undefined;
+  return row?.ok === 1;
+}
+
+export function closeDatabase(): void {
+  try {
+    db.close();
+  } catch {
+    // Ignore if already closed
+  }
 }

@@ -58,7 +58,7 @@ export function Header({
           }}
           className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 dark:text-slate-100"
         >
-          PromptShelf
+          PromptHub
         </a>
       </div>
 

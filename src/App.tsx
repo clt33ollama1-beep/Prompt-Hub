@@ -34,7 +34,7 @@ function readShareSlugFromUrl(): string | null {
 export default function App() {
   const [shareSlug, setShareSlug] = useState<string | null>(() => readShareSlugFromUrl());
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('promptshelf-theme');
+    const saved = localStorage.getItem('prompthub-theme') ?? localStorage.getItem('promptshelf-theme');
     return saved === 'dark' ? 'dark' : 'light';
   });
 
@@ -76,7 +76,7 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('promptshelf-theme', theme);
+    localStorage.setItem('prompthub-theme', theme);
   }, [theme]);
 
   useEffect(() => {
@@ -273,7 +273,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `promptshelf-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `prompthub-export-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Library exported as JSON');
