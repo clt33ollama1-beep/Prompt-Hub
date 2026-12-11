@@ -131,6 +131,19 @@ export async function importLibraryApi(payload: unknown): Promise<{ importedProm
 }
 
 export async function uploadPromptImageApi(file: File): Promise<string> {
+  if (file.type && file.type.startsWith('image/')) {
+    const res = await fetch('/api/uploads', {
+      method: 'POST',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(typeof data.error === 'string' ? data.error : `Upload failed (${res.status})`);
+    }
+    return data.url as string;
+  }
+
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

@@ -20,6 +20,7 @@ import {
   listPrompts,
   listTags,
   saveUploadedImage,
+  saveUploadedImageBuffer,
   togglePromptShare,
   updateCategory,
   updatePrompt,
@@ -31,7 +32,8 @@ async function startServer() {
   const httpServer = http.createServer(app);
   const PORT = Number(process.env.PORT) || 3000;
 
-  app.use(express.json({ limit: '5mb' }));
+  app.use('/api/uploads', express.raw({ type: 'image/*', limit: '512mb' }));
+  app.use(express.json({ limit: '256mb' }));
   app.use('/uploads', express.static(UPLOADS_DIR));
 
   app.get('/api/health', (_req, res) => {
@@ -251,9 +253,15 @@ async function startServer() {
     }
   });
 
-  // Image upload
+  // Image upload (supports direct binary image/* or base64 JSON payload)
   app.post('/api/uploads', (req, res) => {
     try {
+      if (Buffer.isBuffer(req.body)) {
+        const contentType = req.headers['content-type'] ?? '';
+        const url = saveUploadedImageBuffer(req.body, contentType);
+        res.status(201).json({ url });
+        return;
+      }
       const { dataUrl } = req.body ?? {};
       if (typeof dataUrl !== 'string') {
         res.status(400).json({ error: 'Image data is required.' });

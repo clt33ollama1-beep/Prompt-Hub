@@ -358,7 +358,7 @@ export function PromptEditorModal({
                   <input
                     ref={imageInputRef}
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp"
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];

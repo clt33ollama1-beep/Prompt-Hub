@@ -128,27 +128,40 @@ function generateShareSlug(title: string): string {
   return `${base}-${suffix}`;
 }
 
-export function saveUploadedImage(dataUrl: string): string {
-  const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl.trim());
-  if (!match) {
-    throw new Error('Unsupported image format. Please upload PNG, JPEG, WebP, or GIF.');
+const IMAGE_EXT_MAP: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+  'image/bmp': 'bmp',
+};
+
+export function saveUploadedImageBuffer(buffer: Buffer, mimeType: string): string {
+  const cleanMime = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+  const ext = IMAGE_EXT_MAP[cleanMime];
+  if (!ext) {
+    throw new Error('Unsupported image format. Please upload PNG, JPEG, WebP, GIF, AVIF, or BMP.');
   }
-  const mime = match[1];
-  const extMap: Record<string, string> = {
-    'image/png': 'png',
-    'image/jpeg': 'jpg',
-    'image/jpg': 'jpg',
-    'image/webp': 'webp',
-    'image/gif': 'gif',
-  };
-  const ext = extMap[mime] ?? 'png';
-  const buffer = Buffer.from(match[2], 'base64');
-  if (buffer.length === 0 || buffer.length > 3 * 1024 * 1024) {
-    throw new Error('Image size must be under 3 MB.');
+  if (buffer.length === 0) {
+    throw new Error('Uploaded image file is empty.');
   }
   const filename = `img-${crypto.randomBytes(8).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
   return `/uploads/${filename}`;
+}
+
+export function saveUploadedImage(dataUrl: string): string {
+  const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif|avif|bmp));base64,([A-Za-z0-9+/=]+)$/.exec(
+    dataUrl.trim()
+  );
+  if (!match) {
+    throw new Error('Unsupported image format. Please upload PNG, JPEG, WebP, GIF, AVIF, or BMP.');
+  }
+  const mime = match[1];
+  const buffer = Buffer.from(match[2], 'base64');
+  return saveUploadedImageBuffer(buffer, mime);
 }
 
 function seedIfEmpty(): void {

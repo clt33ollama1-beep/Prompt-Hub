@@ -42,7 +42,7 @@ export function PromptCard({
       tabIndex={0}
       role="button"
       aria-pressed={isSelected}
-      className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-colors focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+      className={`group flex cursor-pointer flex-row items-stretch overflow-hidden rounded-xl border text-left transition-colors focus-visible:outline-2 focus-visible:outline-indigo-600 ${
         isSelected
           ? 'border-indigo-500 bg-indigo-50/30 dark:border-indigo-400 dark:bg-indigo-950/20'
           : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-slate-700'
@@ -53,10 +53,10 @@ export function PromptCard({
         title={prompt.title}
         categoryName={prompt.categoryName}
         compact
-        className="h-36 w-full border-b border-slate-100 dark:border-slate-800/80"
+        className="w-28 sm:w-44 shrink-0 self-stretch border-r border-slate-100 dark:border-slate-800/80"
       />
 
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4">
         {/* Clean unboxed metadata kicker */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 min-w-0 truncate">
