@@ -14,6 +14,7 @@ interface PromptCardProps {
   onToggleFavorite: () => void;
   onShare: () => void;
   onTagClick: (tag: string) => void;
+  onViewImage?: (imageUrl: string, title: string) => void;
 }
 
 export function PromptCard({
@@ -27,6 +28,7 @@ export function PromptCard({
   onToggleFavorite,
   onShare,
   onTagClick,
+  onViewImage,
 }: PromptCardProps) {
   const variableCount = extractTemplateVariables(prompt.content, prompt.systemPrompt).length;
 
@@ -34,6 +36,7 @@ export function PromptCard({
     <article
       onClick={onSelect}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           onSelect();
@@ -53,6 +56,9 @@ export function PromptCard({
         title={prompt.title}
         categoryName={prompt.categoryName}
         compact
+        onImageClick={
+          prompt.imageUrl && onViewImage ? () => onViewImage(prompt.imageUrl!, prompt.title) : undefined
+        }
         className="w-28 sm:w-44 shrink-0 self-stretch border-r border-slate-100 dark:border-slate-800/80"
       />
 

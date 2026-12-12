@@ -31,6 +31,7 @@ interface PromptInspectorProps {
   onToggleFavorite: (prompt: PromptItem) => void;
   onToggleShare: (prompt: PromptItem) => Promise<PromptItem | void>;
   onSelectTag: (tag: string) => void;
+  onViewImage?: (imageUrl: string, title: string) => void;
 }
 
 export function PromptInspector({
@@ -43,6 +44,7 @@ export function PromptInspector({
   onToggleFavorite,
   onToggleShare,
   onSelectTag,
+  onViewImage,
 }: PromptInspectorProps) {
   const [varValues, setVarValues] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -175,6 +177,9 @@ export function PromptInspector({
               imageUrl={prompt.imageUrl}
               title={prompt.title}
               categoryName={prompt.categoryName}
+              onImageClick={
+                prompt.imageUrl && onViewImage ? () => onViewImage(prompt.imageUrl!, prompt.title) : undefined
+              }
               className="h-44 w-full rounded-lg border border-slate-200 dark:border-slate-800"
             />
 

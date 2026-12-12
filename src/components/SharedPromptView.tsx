@@ -8,6 +8,7 @@ import {
   renderTemplate,
 } from '../lib/template';
 import type { PromptItem } from '../types/prompt';
+import { ImageLightboxModal } from './ImageLightboxModal';
 import { PromptCover } from './PromptCover';
 
 interface SharedPromptViewProps {
@@ -23,6 +24,7 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
   const [varValues, setVarValues] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [forking, setForking] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -180,6 +182,7 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                 imageUrl={prompt.imageUrl}
                 title={prompt.title}
                 categoryName={prompt.categoryName}
+                onImageClick={() => setLightboxImage({ url: prompt.imageUrl!, title: prompt.title })}
                 className="h-52 w-full rounded-lg border border-slate-200 dark:border-slate-800"
               />
             )}
@@ -258,6 +261,12 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
           </div>
         )}
       </main>
+
+      <ImageLightboxModal
+        imageUrl={lightboxImage?.url ?? null}
+        title={lightboxImage?.title}
+        onClose={() => setLightboxImage(null)}
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { ArrowUpDown, Hash, Plus, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryManagerModal } from './components/CategoryManagerModal';
 import { Header } from './components/Header';
+import { ImageLightboxModal } from './components/ImageLightboxModal';
 import { PromptCard } from './components/PromptCard';
 import { PromptEditorModal } from './components/PromptEditorModal';
 import { PromptInspector } from './components/PromptInspector';
@@ -59,6 +60,7 @@ export default function App() {
 
   const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -514,6 +516,7 @@ export default function App() {
                     onToggleFavorite={() => handleToggleFavorite(prompt)}
                     onShare={() => handleQuickShareFromCard(prompt)}
                     onTagClick={(tag) => setActiveTag((prev) => (prev === tag ? null : tag))}
+                    onViewImage={(url, title) => setLightboxImage({ url, title })}
                   />
                 ))}
               </div>
@@ -533,6 +536,7 @@ export default function App() {
         onToggleFavorite={handleToggleFavorite}
         onToggleShare={handleToggleShare}
         onSelectTag={(tag) => setActiveTag((prev) => (prev === tag ? null : tag))}
+        onViewImage={(url, title) => setLightboxImage({ url, title })}
       />
 
       {/* Popup Dialog for Creating or Editing Prompts */}
@@ -544,6 +548,7 @@ export default function App() {
         defaultCategoryId={activeFilter.type === 'category' ? activeFilter.categoryId : undefined}
         onClose={() => setEditorOpen(false)}
         onSave={handleSavePrompt}
+        onViewImage={(url, title) => setLightboxImage({ url, title })}
       />
 
       {/* Category Manager Popup Dialog */}
@@ -569,6 +574,13 @@ export default function App() {
           await refreshLibrary();
           showToast('Category deleted');
         }}
+      />
+
+      {/* Original Image Viewer Lightbox */}
+      <ImageLightboxModal
+        imageUrl={lightboxImage?.url ?? null}
+        title={lightboxImage?.title}
+        onClose={() => setLightboxImage(null)}
       />
 
       {/* Toast Notification */}

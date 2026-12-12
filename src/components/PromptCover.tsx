@@ -1,4 +1,4 @@
-import { Code2 } from 'lucide-react';
+import { Code2, Maximize2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface PromptCoverProps {
@@ -7,6 +7,7 @@ interface PromptCoverProps {
   categoryName?: string;
   className?: string;
   compact?: boolean;
+  onImageClick?: () => void;
 }
 
 export function PromptCover({
@@ -15,6 +16,7 @@ export function PromptCover({
   categoryName,
   className = '',
   compact = false,
+  onImageClick,
 }: PromptCoverProps) {
   const [failed, setFailed] = useState(false);
 
@@ -25,6 +27,35 @@ export function PromptCover({
   const trimmed = imageUrl?.trim() ?? '';
 
   if (trimmed && !failed) {
+    if (onImageClick) {
+      return (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onImageClick();
+          }}
+          aria-label={`View original image for ${title}`}
+          title="Click to view original image"
+          className={`group/cover relative block overflow-hidden bg-slate-100 p-0 text-left cursor-zoom-in focus-visible:outline-2 focus-visible:outline-indigo-600 dark:bg-slate-800 ${className}`}
+        >
+          <img
+            src={trimmed}
+            alt={`${title} cover`}
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-200 group-hover/cover:scale-[1.03]"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 bottom-2 inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-950/65 text-white opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </span>
+        </button>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden bg-slate-100 dark:bg-slate-800 ${className}`}>
         <img

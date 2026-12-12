@@ -56,6 +56,7 @@ interface PromptEditorModalProps {
   defaultCategoryId?: string;
   onClose: () => void;
   onSave: (input: PromptInput, existingId?: string) => Promise<void>;
+  onViewImage?: (imageUrl: string, title: string) => void;
 }
 
 export function PromptEditorModal({
@@ -66,6 +67,7 @@ export function PromptEditorModal({
   defaultCategoryId,
   onClose,
   onSave,
+  onViewImage,
 }: PromptEditorModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -376,6 +378,11 @@ export function PromptEditorModal({
                   imageUrl={imageUrl}
                   title={title || 'Prompt cover'}
                   categoryName={activeCategoryName}
+                  onImageClick={
+                    imageUrl.trim() && onViewImage
+                      ? () => onViewImage(imageUrl.trim(), title.trim() || 'Prompt cover')
+                      : undefined
+                  }
                   className="h-24 w-full rounded-lg border border-slate-200 dark:border-slate-800"
                 />
               )}
