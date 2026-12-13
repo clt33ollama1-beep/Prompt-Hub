@@ -78,7 +78,7 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="border-b border-slate-200 bg-white px-6 py-3.5 dark:border-slate-800 dark:bg-slate-950">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-8">
+        <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-8">
           <a
             href="/"
             onClick={(e) => {
@@ -100,7 +100,7 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-[1680px] px-4 py-6 sm:px-6">
         {loading ? (
           <div className="rounded-xl border border-slate-200 bg-white p-8 space-y-4 dark:border-slate-800 dark:bg-slate-900">
             <div className="h-4 w-40 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
@@ -132,34 +132,20 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
           const estTokens = combinedText ? Math.ceil(combinedText.length / 4) : 0;
 
           return (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:h-[calc(100vh-6.75rem)] dark:border-slate-800 dark:bg-slate-900">
               {/* Top Header */}
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 px-6 py-5 dark:border-slate-800">
-                <div className="min-w-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex shrink-0 flex-wrap items-start justify-between gap-4 border-b border-slate-200 px-5 py-3.5 sm:px-6 dark:border-slate-800">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-medium text-slate-700 dark:text-slate-300">{prompt.categoryName}</span>
                     <span aria-hidden="true">·</span>
                     <span>{prompt.targetModel}</span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">Updated {formatRelativeDate(prompt.updatedAt)}</span>
                   </div>
-                  <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                  <h1 className="mt-1 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
                     {prompt.title}
                   </h1>
-                  {prompt.description && (
-                    <p className="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                      {prompt.description}
-                    </p>
-                  )}
-                  {prompt.tags.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
-                      {prompt.tags.map((tag) => (
-                        <span key={tag} className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                          #{tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -186,65 +172,96 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                 </div>
               </div>
 
-              {/* Left & Right Split Body: Image & Variables on Left, System & Prompt Template on Right */}
-              <div className="flex flex-col lg:grid lg:grid-cols-12">
-                {/* Left Column */}
-                <div className="flex flex-col gap-5 border-b border-slate-200 bg-slate-50/60 p-5 sm:p-6 lg:col-span-5 xl:col-span-4 lg:border-r lg:border-b-0 dark:border-slate-800 dark:bg-slate-950/40">
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Cover Image
-                      </h2>
-                      {prompt.imageUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setLightboxImage({ url: prompt.imageUrl!, title: prompt.title })}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400"
-                        >
-                          <Maximize2 className="h-3 w-3" />
-                          View original
-                        </button>
-                      )}
-                    </div>
-
-                    <PromptCover
-                      imageUrl={prompt.imageUrl}
-                      title={prompt.title}
-                      categoryName={prompt.categoryName}
-                      imageFit="contain"
-                      onImageClick={
-                        prompt.imageUrl
-                          ? () => setLightboxImage({ url: prompt.imageUrl!, title: prompt.title })
-                          : undefined
-                      }
-                      className="h-64 sm:h-80 lg:h-[360px] w-full rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
-                    />
+              {/* Three-Pane Body: Image on Left, Variables & Overview in Center, System & Prompt Template on Right */}
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-12 lg:overflow-hidden">
+                {/* Left Column: Cover Image */}
+                <div className="flex shrink-0 flex-col bg-slate-50/60 p-4 sm:p-5 lg:col-span-4 lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200 dark:bg-slate-950/40 dark:lg:border-slate-800">
+                  <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                    <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Cover Image
+                    </h2>
+                    {prompt.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxImage({ url: prompt.imageUrl!, title: prompt.title })}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400"
+                      >
+                        <Maximize2 className="h-3 w-3" />
+                        View original
+                      </button>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-slate-200/80 pt-3 font-mono text-[11px] tabular-nums text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+                  <PromptCover
+                    imageUrl={prompt.imageUrl}
+                    title={prompt.title}
+                    categoryName={prompt.categoryName}
+                    imageFit="contain"
+                    onImageClick={
+                      prompt.imageUrl
+                        ? () => setLightboxImage({ url: prompt.imageUrl!, title: prompt.title })
+                        : undefined
+                    }
+                    className="h-60 sm:h-72 lg:h-auto lg:flex-1 lg:min-h-0 w-full rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
+                  />
+                </div>
+
+                {/* Center Column: Overview, Tags, Metrics & Template Variables */}
+                <div className="space-y-4 border-b border-slate-200 p-5 sm:p-6 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0 dark:border-slate-800">
+                  {prompt.description && (
+                    <div className="space-y-1">
+                      <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Overview
+                      </h2>
+                      <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                        {prompt.description}
+                      </p>
+                    </div>
+                  )}
+
+                  {prompt.tags.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {prompt.tags.map((tag) => (
+                        <span key={tag} className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div
+                    className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 ${
+                      prompt.description || prompt.tags.length > 0
+                        ? 'border-t border-slate-100 pt-3 dark:border-slate-800/80'
+                        : ''
+                    }`}
+                  >
                     <span>{wordCount} words</span>
                     <span aria-hidden="true">·</span>
                     <span>~{estTokens} est. tokens</span>
                     <span aria-hidden="true">·</span>
                     <span>{variables.length} {variables.length === 1 ? 'var' : 'vars'}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Created {formatRelativeDate(prompt.createdAt)}</span>
                   </div>
 
-                  {variables.length > 0 && (
-                    <div className="space-y-3 border-t border-slate-200/80 pt-4 dark:border-slate-800/80">
-                      <div className="flex items-center justify-between">
-                        <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Fill Template Variables ({variables.length})
-                        </h2>
-                        {Object.values(varValues).some((v) => v.length > 0) && (
-                          <button
-                            type="button"
-                            onClick={() => setVarValues({})}
-                            className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-                          >
-                            Reset values
-                          </button>
-                        )}
-                      </div>
+                  {/* Template Variables */}
+                  <div className="space-y-2.5 border-t border-slate-100 pt-3.5 dark:border-slate-800/80">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Template Variables ({variables.length})
+                      </h2>
+                      {Object.values(varValues).some((v) => v.length > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => setVarValues({})}
+                          className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                        >
+                          Reset values
+                        </button>
+                      )}
+                    </div>
+                    {variables.length > 0 ? (
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
                         {variables.map((v) => (
                           <label key={v} className="block space-y-1">
@@ -256,19 +273,23 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                               value={varValues[v] ?? ''}
                               onChange={(e) => setVarValues((prev) => ({ ...prev, [v]: e.target.value }))}
                               placeholder={`Enter ${v}...`}
-                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+                              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                             />
                           </label>
                         ))}
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        No template variables detected.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                {/* Right Column */}
-                <div className="flex min-w-0 flex-col gap-5 p-5 sm:p-6 lg:col-span-7 xl:col-span-8">
+                {/* Right Column: System Instructions & Prompt Template */}
+                <div className="flex min-h-0 flex-col gap-4 bg-slate-50/40 p-5 sm:p-6 lg:col-span-5 lg:overflow-hidden dark:bg-slate-950/30">
                   {renderedSystem && (
-                    <div className="space-y-1.5">
+                    <div className="shrink-0 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                           System Instructions
@@ -285,14 +306,14 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                           {copiedKey === 'system' ? 'Copied' : 'Copy system'}
                         </button>
                       </div>
-                      <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
+                      <pre className="max-h-44 overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3.5 font-mono text-[12.5px] leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
                         {renderedSystem}
                       </pre>
                     </div>
                   )}
 
-                  <div className="flex flex-1 flex-col space-y-1.5">
-                    <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-h-[240px] flex-1 flex-col space-y-1.5 overflow-hidden">
+                    <div className="flex shrink-0 items-center justify-between gap-3">
                       <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                         Prompt Template
                       </h2>
@@ -300,7 +321,7 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                         {lineCount} {lineCount === 1 ? 'line' : 'lines'} · {renderedContent.length} chars
                       </span>
                     </div>
-                    <pre className="min-h-[240px] flex-1 overflow-x-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-[13px] leading-relaxed text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100">
+                    <pre className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-4 font-mono text-[13px] leading-relaxed text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
                       {renderedContent}
                     </pre>
                   </div>
@@ -308,7 +329,7 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
               </div>
 
               {/* Footer */}
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-3.5 sm:px-6 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={async () => {
