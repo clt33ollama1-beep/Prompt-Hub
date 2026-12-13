@@ -1,5 +1,5 @@
 import { Check, Edit2, Plus, Trash2, X } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Category } from '../types/prompt';
 
 interface CategoryManagerModalProps {
@@ -33,6 +33,18 @@ export function CategoryManagerModal({
     () => [...categories].sort((a, b) => a.name.localeCompare(b.name)),
     [categories]
   );
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -85,6 +97,9 @@ export function CategoryManagerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="category-manager-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">

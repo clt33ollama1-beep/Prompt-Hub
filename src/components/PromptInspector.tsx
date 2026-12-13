@@ -5,6 +5,7 @@ import {
   Globe,
   Link2,
   Lock,
+  Maximize2,
   Share2,
   Star,
   Trash2,
@@ -49,10 +50,12 @@ export function PromptInspector({
   const [varValues, setVarValues] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setVarValues({});
     setConfirmDelete(false);
+    setDeleting(false);
     setCopiedKey(null);
   }, [prompt?.id]);
 
@@ -116,7 +119,7 @@ export function PromptInspector({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-[94vh] sm:h-[92vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex h-[94vh] sm:h-[92vh] w-full max-w-[1680px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         {/* Top Bar */}
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-3.5 sm:px-6 dark:border-slate-800">
           <div className="min-w-0">
@@ -169,24 +172,49 @@ export function PromptInspector({
           </div>
         </div>
 
-        {/* Two-Pane Body: Images & Metadata on Left, System & Prompt Template on Right */}
+        {/* Three-Pane Body: Image on Left, Details & Variables in Middle, System & Prompt Template on Right */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-12 lg:overflow-hidden">
-          {/* Left Column: Cover Image, Overview, Tags, Share & Variables */}
-          <div className="space-y-4 p-5 sm:p-6 lg:col-span-5 xl:col-span-4 lg:overflow-y-auto lg:border-r lg:border-slate-200 dark:lg:border-slate-800">
+          {/* Left Column: Cover Image */}
+          <div className="flex shrink-0 flex-col bg-slate-50/60 p-4 sm:p-5 lg:col-span-4 lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-slate-200 dark:bg-slate-950/40 dark:lg:border-slate-800">
+            <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Cover Image
+              </h3>
+              {prompt.imageUrl && onViewImage && (
+                <button
+                  type="button"
+                  onClick={() => onViewImage(prompt.imageUrl!, prompt.title)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400"
+                >
+                  <Maximize2 className="h-3 w-3" />
+                  View original
+                </button>
+              )}
+            </div>
+
             <PromptCover
               imageUrl={prompt.imageUrl}
               title={prompt.title}
               categoryName={prompt.categoryName}
+              imageFit="contain"
               onImageClick={
                 prompt.imageUrl && onViewImage ? () => onViewImage(prompt.imageUrl!, prompt.title) : undefined
               }
-              className="h-44 w-full rounded-lg border border-slate-200 dark:border-slate-800"
+              className="h-60 sm:h-72 lg:h-auto lg:flex-1 lg:min-h-0 w-full rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
             />
+          </div>
 
+          {/* Middle Column: Overview, Tags, Metrics, Share & Template Variables */}
+          <div className="space-y-4 p-5 sm:p-6 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-slate-200 dark:lg:border-slate-800">
             {prompt.description && (
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                {prompt.description}
-              </p>
+              <div className="space-y-1">
+                <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Overview
+                </h3>
+                <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {prompt.description}
+                </p>
+              </div>
             )}
 
             {prompt.tags.length > 0 && (
@@ -207,7 +235,13 @@ export function PromptInspector({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-slate-100 pt-3 font-mono text-[11px] tabular-nums text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+            <div
+              className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 ${
+                prompt.description || prompt.tags.length > 0
+                  ? 'border-t border-slate-100 pt-3 dark:border-slate-800/80'
+                  : ''
+              }`}
+            >
               <span>{wordCount} words</span>
               <span aria-hidden="true">·</span>
               <span>~{estTokens} est. tokens</span>
@@ -264,22 +298,22 @@ export function PromptInspector({
             </div>
 
             {/* Template Variables */}
-            {variables.length > 0 && (
-              <div className="space-y-2.5 border-t border-slate-100 pt-3.5 dark:border-slate-800/80">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Template Variables ({variables.length})
-                  </h3>
-                  {Object.values(varValues).some((v) => v.length > 0) && (
-                    <button
-                      type="button"
-                      onClick={() => setVarValues({})}
-                      className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-                    >
-                      Reset values
-                    </button>
-                  )}
-                </div>
+            <div className="space-y-2.5 border-t border-slate-100 pt-3.5 dark:border-slate-800/80">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Template Variables ({variables.length})
+                </h3>
+                {Object.values(varValues).some((v) => v.length > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => setVarValues({})}
+                    className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                  >
+                    Reset values
+                  </button>
+                )}
+              </div>
+              {variables.length > 0 ? (
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
                   {variables.map((variable) => (
                     <label key={variable} className="block space-y-1">
@@ -301,12 +335,16 @@ export function PromptInspector({
                     </label>
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  No template variables detected.
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Right Column: System Instructions & Prompt Template */}
-          <div className="flex min-h-0 flex-col gap-4 bg-slate-50/40 p-5 sm:p-6 lg:col-span-7 xl:col-span-8 lg:overflow-hidden dark:bg-slate-950/30">
+          <div className="flex min-h-0 flex-col gap-4 bg-slate-50/40 p-5 sm:p-6 lg:col-span-5 lg:overflow-hidden dark:bg-slate-950/30">
             {renderedSystem && (
               <div className="shrink-0 space-y-1.5">
                 <div className="flex items-center justify-between">
@@ -363,13 +401,22 @@ export function PromptInspector({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => onDelete(prompt.id)}
-                  className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                  disabled={deleting}
+                  onClick={async () => {
+                    setDeleting(true);
+                    try {
+                      await onDelete(prompt.id);
+                    } finally {
+                      setDeleting(false);
+                    }
+                  }}
+                  className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
                 >
-                  Confirm delete
+                  {deleting ? 'Deleting...' : 'Confirm delete'}
                 </button>
                 <button
                   type="button"
+                  disabled={deleting}
                   onClick={() => setConfirmDelete(false)}
                   className="rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                 >

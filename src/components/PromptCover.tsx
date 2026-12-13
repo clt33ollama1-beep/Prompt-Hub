@@ -7,6 +7,7 @@ interface PromptCoverProps {
   categoryName?: string;
   className?: string;
   compact?: boolean;
+  imageFit?: 'cover' | 'contain';
   onImageClick?: () => void;
 }
 
@@ -16,6 +17,7 @@ export function PromptCover({
   categoryName,
   className = '',
   compact = false,
+  imageFit = 'cover',
   onImageClick,
 }: PromptCoverProps) {
   const [failed, setFailed] = useState(false);
@@ -25,6 +27,7 @@ export function PromptCover({
   }, [imageUrl]);
 
   const trimmed = imageUrl?.trim() ?? '';
+  const fitClass = imageFit === 'contain' ? 'object-contain' : 'object-cover';
 
   if (trimmed && !failed) {
     if (onImageClick) {
@@ -37,14 +40,16 @@ export function PromptCover({
           }}
           aria-label={`View original image for ${title}`}
           title="Click to view original image"
-          className={`group/cover relative block overflow-hidden bg-slate-100 p-0 text-left cursor-zoom-in focus-visible:outline-2 focus-visible:outline-indigo-600 dark:bg-slate-800 ${className}`}
+          className={`group/cover relative flex items-center justify-center overflow-hidden bg-slate-100 p-0 text-left cursor-zoom-in focus-visible:outline-2 focus-visible:outline-indigo-600 dark:bg-slate-800 ${className}`}
         >
           <img
             src={trimmed}
             alt={`${title} cover`}
             referrerPolicy="no-referrer"
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-200 group-hover/cover:scale-[1.03]"
+            className={`h-full w-full ${fitClass} transition-transform duration-200 ${
+              imageFit === 'cover' ? 'group-hover/cover:scale-[1.03]' : 'group-hover/cover:scale-[1.01]'
+            }`}
           />
           <span
             aria-hidden="true"
@@ -63,7 +68,7 @@ export function PromptCover({
           alt={`${title} cover`}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
+          className={`h-full w-full ${fitClass}`}
         />
       </div>
     );

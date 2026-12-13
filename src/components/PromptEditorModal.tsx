@@ -56,6 +56,7 @@ interface PromptEditorModalProps {
   defaultCategoryId?: string;
   onClose: () => void;
   onSave: (input: PromptInput, existingId?: string) => Promise<void>;
+  onDelete?: (promptId: string) => Promise<void>;
   onViewImage?: (imageUrl: string, title: string) => void;
 }
 
@@ -67,6 +68,7 @@ export function PromptEditorModal({
   defaultCategoryId,
   onClose,
   onSave,
+  onDelete,
   onViewImage,
 }: PromptEditorModalProps) {
   const [title, setTitle] = useState('');
@@ -84,6 +86,8 @@ export function PromptEditorModal({
   const [copiedKey, setCopiedKey] = useState<'preview' | 'share' | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -121,6 +125,8 @@ export function PromptEditorModal({
     setTagInput('');
     setVarValues({});
     setCopiedKey(null);
+    setConfirmDelete(false);
+    setDeleting(false);
     setError(null);
   }, [open, editingPrompt, defaultCategoryId, sortedCategories]);
 
@@ -762,10 +768,55 @@ export function PromptEditorModal({
         </form>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:px-5 dark:border-slate-800">
-          <span className="hidden sm:inline font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500">
-            {tags.length} {tags.length === 1 ? 'tag' : 'tags'} · {detectedVars.length} {detectedVars.length === 1 ? 'variable' : 'variables'} · ~{estTokens} tokens
-          </span>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:px-5 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            {editingPrompt && onDelete && (
+              !confirmDelete ? (
+                <button
+                  type="button"
+                  disabled={saving || deleting}
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={async () => {
+                      setDeleting(true);
+                      setError(null);
+                      try {
+                        await onDelete(editingPrompt.id);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to delete prompt.');
+                      } finally {
+                        setDeleting(false);
+                        setConfirmDelete(false);
+                      }
+                    }}
+                    className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                  >
+                    {deleting ? 'Deleting...' : 'Confirm delete'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )
+            )}
+            <span className="hidden sm:inline font-mono text-xs tabular-nums text-slate-400 dark:text-slate-500">
+              {tags.length} {tags.length === 1 ? 'tag' : 'tags'} · {detectedVars.length} {detectedVars.length === 1 ? 'variable' : 'variables'} · ~{estTokens} tokens
+            </span>
+          </div>
           <div className="ml-auto flex items-center gap-3">
             <button
               type="button"
@@ -776,7 +827,7 @@ export function PromptEditorModal({
             </button>
             <button
               type="button"
-              disabled={saving || uploadingImage}
+              disabled={saving || uploadingImage || deleting}
               onClick={() => handleSubmit()}
               className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400 dark:text-slate-950"
             >

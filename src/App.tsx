@@ -1,10 +1,11 @@
-import { ArrowUpDown, Hash, Plus, Search, X } from 'lucide-react';
+import { ArrowUpDown, Hash, Images, LayoutGrid, Plus, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryManagerModal } from './components/CategoryManagerModal';
 import { Header } from './components/Header';
 import { ImageLightboxModal } from './components/ImageLightboxModal';
 import { PromptCard } from './components/PromptCard';
 import { PromptEditorModal } from './components/PromptEditorModal';
+import { PromptGalleryTile } from './components/PromptGalleryTile';
 import { PromptInspector } from './components/PromptInspector';
 import { SharedPromptView } from './components/SharedPromptView';
 import { Sidebar } from './components/Sidebar';
@@ -49,6 +50,10 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState<LibraryFilter>({ type: 'all' });
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>('updated');
+  const [viewMode, setViewMode] = useState<'cards' | 'gallery'>(() => {
+    const saved = localStorage.getItem('prompthub-view-mode');
+    return saved === 'gallery' ? 'gallery' : 'cards';
+  });
 
   const [selectedPromptId, setSelectedPromptId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -80,6 +85,10 @@ export default function App() {
     }
     localStorage.setItem('prompthub-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('prompthub-view-mode', viewMode);
+  }, [viewMode]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -170,6 +179,11 @@ export default function App() {
     }
     return sorted;
   }, [allPrompts, activeFilter, activeTag, searchQuery, sortBy]);
+
+  const galleryPrompts = useMemo(
+    () => filteredPrompts.filter((p) => Boolean(p.imageUrl && p.imageUrl.trim())),
+    [filteredPrompts]
+  );
 
   const selectedPrompt = useMemo(
     () =>
@@ -262,10 +276,15 @@ export default function App() {
   };
 
   const handleDeletePrompt = async (promptId: string) => {
-    await deletePromptApi(promptId);
-    setInspectorOpen(false);
-    await refreshLibrary();
-    showToast('Prompt deleted');
+    try {
+      await deletePromptApi(promptId);
+      setInspectorOpen(false);
+      setEditorOpen(false);
+      await refreshLibrary();
+      showToast('Prompt deleted');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete prompt');
+    }
   };
 
   const handleExport = async () => {
@@ -355,7 +374,7 @@ export default function App() {
         />
 
         <main className="flex-1 min-w-0 px-4 py-6 lg:px-6">
-          <div className="mx-auto max-w-[1360px] space-y-5">
+          <div className={viewMode === 'gallery' ? 'w-full space-y-5' : 'mx-auto max-w-[1360px] space-y-5'}>
             {/* Search & Toolbar */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative flex-1 max-w-2xl">
@@ -387,6 +406,39 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0">
+                <div
+                  role="group"
+                  aria-label="View mode"
+                  className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('cards')}
+                    aria-pressed={viewMode === 'cards'}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      viewMode === 'cards'
+                        ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    Cards
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('gallery')}
+                    aria-pressed={viewMode === 'gallery'}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      viewMode === 'gallery'
+                        ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    <Images className="h-3.5 w-3.5" />
+                    Gallery
+                  </button>
+                </div>
+
                 <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
                   <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
                   <select
@@ -424,7 +476,9 @@ export default function App() {
                   ·
                 </span>
                 <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                  {filteredPrompts.length} {filteredPrompts.length === 1 ? 'prompt' : 'prompts'}
+                  {viewMode === 'gallery'
+                    ? `${galleryPrompts.length} ${galleryPrompts.length === 1 ? 'image' : 'images'}`
+                    : `${filteredPrompts.length} ${filteredPrompts.length === 1 ? 'prompt' : 'prompts'}`}
                 </span>
               </div>
 
@@ -449,27 +503,55 @@ export default function App() {
               </div>
             )}
 
-            {/* Prompt Cards Grid */}
+            {/* Prompt Cards or Image-Only Gallery */}
             {loading ? (
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <div
-                    key={n}
-                    className="h-44 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-                  />
-                ))}
-              </div>
-            ) : filteredPrompts.length === 0 ? (
+              viewMode === 'gallery' ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
+                    <div
+                      key={n}
+                      className="aspect-[4/3] animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <div
+                      key={n}
+                      className="h-44 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                    />
+                  ))}
+                </div>
+              )
+            ) : (viewMode === 'gallery' ? galleryPrompts.length === 0 : filteredPrompts.length === 0) ? (
               <div className="rounded-xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center dark:border-slate-800 dark:bg-slate-900/50">
                 <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
-                  {hasActiveFilters ? 'No prompts match your filters' : 'Your prompt library is empty'}
+                  {viewMode === 'gallery'
+                    ? hasActiveFilters
+                      ? 'No prompt images match your filters'
+                      : 'No prompt images yet'
+                    : hasActiveFilters
+                      ? 'No prompts match your filters'
+                      : 'Your prompt library is empty'}
                 </h2>
                 <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
-                  {hasActiveFilters
-                    ? 'Try clearing your search query, tag filter, or switching back to All Prompts.'
-                    : 'Save your favorite system instructions, code review checklists, and debugging templates.'}
+                  {viewMode === 'gallery'
+                    ? 'Add a cover image to any prompt to browse it here, or switch back to Cards view.'
+                    : hasActiveFilters
+                      ? 'Try clearing your search query, tag filter, or switching back to All Prompts.'
+                      : 'Save your favorite system instructions, code review checklists, and debugging templates.'}
                 </p>
-                <div className="mt-5 flex items-center justify-center gap-3">
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                  {viewMode === 'gallery' && filteredPrompts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('cards')}
+                      className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                    >
+                      Switch to Cards
+                    </button>
+                  )}
                   {hasActiveFilters && (
                     <button
                       type="button"
@@ -493,6 +575,31 @@ export default function App() {
                   </button>
                 </div>
               </div>
+            ) : viewMode === 'gallery' ? (
+              <div className="columns-2 gap-3 sm:columns-3 md:columns-4 lg:columns-6">
+                {galleryPrompts.map((prompt) => (
+                  <PromptGalleryTile
+                    key={prompt.id}
+                    prompt={prompt}
+                    isCopied={copiedCardId === prompt.id}
+                    onSelect={() => {
+                      setSelectedPromptId(prompt.id);
+                      setInspectorOpen(true);
+                    }}
+                    onCopy={() => {
+                      const text = prompt.systemPrompt
+                        ? `${prompt.systemPrompt}\n\n---\n\n${prompt.content}`
+                        : prompt.content;
+                      handleCopyPromptText(text, prompt.id);
+                    }}
+                    onViewImage={() => {
+                      if (prompt.imageUrl) {
+                        setLightboxImage({ url: prompt.imageUrl, title: prompt.title });
+                      }
+                    }}
+                  />
+                ))}
+              </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 {filteredPrompts.map((prompt) => (
@@ -513,6 +620,7 @@ export default function App() {
                       handleCopyPromptText(text, prompt.id);
                     }}
                     onEdit={() => openEditPromptPopup(prompt)}
+                    onDelete={() => handleDeletePrompt(prompt.id)}
                     onToggleFavorite={() => handleToggleFavorite(prompt)}
                     onShare={() => handleQuickShareFromCard(prompt)}
                     onTagClick={(tag) => setActiveTag((prev) => (prev === tag ? null : tag))}
@@ -548,6 +656,7 @@ export default function App() {
         defaultCategoryId={activeFilter.type === 'category' ? activeFilter.categoryId : undefined}
         onClose={() => setEditorOpen(false)}
         onSave={handleSavePrompt}
+        onDelete={handleDeletePrompt}
         onViewImage={(url, title) => setLightboxImage({ url, title })}
       />
 

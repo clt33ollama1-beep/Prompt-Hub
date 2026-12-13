@@ -1,4 +1,5 @@
-import { Check, Copy, Edit3, Globe, Share2, Star } from 'lucide-react';
+import { Check, Copy, Edit3, Globe, Share2, Star, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { extractTemplateVariables, formatRelativeDate } from '../lib/template';
 import type { PromptItem } from '../types/prompt';
 import { PromptCover } from './PromptCover';
@@ -11,6 +12,7 @@ interface PromptCardProps {
   onSelect: () => void;
   onCopy: () => void;
   onEdit: () => void;
+  onDelete: () => Promise<void> | void;
   onToggleFavorite: () => void;
   onShare: () => void;
   onTagClick: (tag: string) => void;
@@ -25,12 +27,25 @@ export function PromptCard({
   onSelect,
   onCopy,
   onEdit,
+  onDelete,
   onToggleFavorite,
   onShare,
   onTagClick,
   onViewImage,
 }: PromptCardProps) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const variableCount = extractTemplateVariables(prompt.content, prompt.systemPrompt).length;
+
+  const handleConfirmDelete = async () => {
+    setDeleting(true);
+    try {
+      await onDelete();
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
 
   return (
     <article
@@ -74,41 +89,74 @@ export function PromptCard({
           </div>
 
           <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={onEdit}
-              aria-label="Edit prompt"
-              title="Edit prompt"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            >
-              <Edit3 className="h-3.5 w-3.5" />
-            </button>
+            {confirmDelete ? (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={handleConfirmDelete}
+                  className="rounded-md bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-60 whitespace-nowrap"
+                >
+                  {deleting ? 'Deleting...' : 'Delete'}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="rounded-md px-1.5 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 whitespace-nowrap"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  aria-label="Edit prompt"
+                  title="Edit prompt"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                </button>
 
-            <button
-              type="button"
-              onClick={onToggleFavorite}
-              aria-label={prompt.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                prompt.isFavorite
-                  ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                  : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <Star className={`h-3.5 w-3.5 ${prompt.isFavorite ? 'fill-current' : ''}`} />
-            </button>
+                <button
+                  type="button"
+                  onClick={onToggleFavorite}
+                  aria-label={prompt.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+                    prompt.isFavorite
+                      ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                      : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <Star className={`h-3.5 w-3.5 ${prompt.isFavorite ? 'fill-current' : ''}`} />
+                </button>
 
-            <button
-              type="button"
-              onClick={onShare}
-              aria-label="Share prompt link"
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                prompt.isShared
-                  ? 'text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40'
-                  : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              {prompt.isShared ? <Globe className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
-            </button>
+                <button
+                  type="button"
+                  onClick={onShare}
+                  aria-label="Share prompt link"
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+                    prompt.isShared
+                      ? 'text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40'
+                      : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {prompt.isShared ? <Globe className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label="Delete prompt"
+                  title="Delete prompt"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
