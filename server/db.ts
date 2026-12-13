@@ -660,7 +660,9 @@ export function listPrompts(params: ListPromptsParams = {}): PromptItem[] {
     args.push(cleanTag);
   }
   if (params.q && params.q.trim()) {
-    const pattern = `%${params.q.trim().toLowerCase()}%`;
+    const cleanQ = params.q.normalize('NFC').trim().toLowerCase();
+    const pattern = `%${cleanQ}%`;
+    const tagPattern = `%${cleanQ.replace(/^#+/, '')}%`;
     conditions.push(`(
       LOWER(p.title) LIKE ? OR
       LOWER(p.description) LIKE ? OR
@@ -669,7 +671,7 @@ export function listPrompts(params: ListPromptsParams = {}): PromptItem[] {
       LOWER(c.name) LIKE ? OR
       EXISTS (SELECT 1 FROM prompt_tags pt2 WHERE pt2.prompt_id = p.id AND LOWER(pt2.tag) LIKE ?)
     )`);
-    args.push(pattern, pattern, pattern, pattern, pattern, pattern);
+    args.push(pattern, pattern, pattern, pattern, pattern, tagPattern);
   }
 
   let orderBy = 'p.updated_at DESC';

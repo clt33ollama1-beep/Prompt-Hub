@@ -1,4 +1,5 @@
 import type { LibraryFilter, SortOption } from '../types/prompt';
+import { normalizeTag } from './template';
 
 export interface PersistedPageState {
   shareSlug: string | null;
@@ -99,7 +100,7 @@ function readStoredState(storage: Storage, key: string, allowShareSlug: boolean)
     return {
       shareSlug,
       activeFilter: sanitizeFilter(parsed.activeFilter),
-      activeTag: typeof parsed.activeTag === 'string' && parsed.activeTag.trim() ? parsed.activeTag : null,
+      activeTag: typeof parsed.activeTag === 'string' && parsed.activeTag.trim() ? normalizeTag(parsed.activeTag) || null : null,
       searchQuery: typeof parsed.searchQuery === 'string' ? parsed.searchQuery : '',
       sortBy: sanitizeSort(parsed.sortBy),
       viewMode: parsed.viewMode === 'gallery' ? 'gallery' : parsed.viewMode === 'cards' ? 'cards' : getSavedViewMode(),
@@ -157,10 +158,11 @@ export function readPageStateFromUrl(fallbackToStorage: boolean): PersistedPageS
 
     const sessionStored = readStoredState(sessionStorage, SESSION_STORAGE_KEY, false);
 
+    const rawTagParam = params.get('tag')?.trim() || '';
     return {
       shareSlug: null,
       activeFilter,
-      activeTag: params.get('tag')?.trim() || null,
+      activeTag: rawTagParam ? normalizeTag(rawTagParam) || null : null,
       searchQuery: params.get('q') ?? '',
       sortBy: sanitizeSort(params.get('sort')),
       viewMode,

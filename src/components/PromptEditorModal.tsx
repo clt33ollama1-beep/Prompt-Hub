@@ -185,9 +185,7 @@ export function PromptEditorModal({
     setTagInput('');
   };
 
-  const handleTagInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    const isComposing = Boolean((e.nativeEvent as InputEvent).isComposing);
+  const processTagInputValue = (val: string, isComposing: boolean) => {
     if (!isComposing && /[,，]/.test(val)) {
       const endsWithSeparator = /[,，]\s*$/.test(val);
       const chunks = val.split(/[,，]/);
@@ -200,6 +198,15 @@ export function PromptEditorModal({
       return;
     }
     setTagInput(val);
+  };
+
+  const handleTagInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const isComposing = Boolean((e.nativeEvent as InputEvent).isComposing);
+    processTagInputValue(e.target.value, isComposing);
+  };
+
+  const handleTagCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
+    processTagInputValue(e.currentTarget.value, false);
   };
 
   const handleTagKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -541,6 +548,7 @@ export function PromptEditorModal({
                   type="text"
                   value={tagInput}
                   onChange={handleTagInputChange}
+                  onCompositionEnd={handleTagCompositionEnd}
                   onKeyDown={handleTagKeyDown}
                   placeholder={tags.length === 0 ? 'typescript, 写实人像...' : 'Add tag...'}
                   className="min-w-[100px] flex-1 bg-transparent font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"

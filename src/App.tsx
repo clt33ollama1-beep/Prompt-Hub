@@ -282,12 +282,13 @@ export default function App() {
   }, [shareSlug, refreshLibrary]);
 
   const filteredPrompts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.normalize('NFC').trim().toLowerCase();
+    const normalizedActiveTag = activeTag ? activeTag.normalize('NFC') : null;
     const list = allPrompts.filter((p) => {
       if (activeFilter.type === 'favorites' && !p.isFavorite) return false;
       if (activeFilter.type === 'shared' && !p.isShared) return false;
       if (activeFilter.type === 'category' && p.categoryId !== activeFilter.categoryId) return false;
-      if (activeTag && !p.tags.includes(activeTag)) return false;
+      if (normalizedActiveTag && !p.tags.some((t) => t.normalize('NFC') === normalizedActiveTag)) return false;
       if (q) {
         const haystack = [
           p.title,
@@ -297,8 +298,10 @@ export default function App() {
           p.categoryName,
           p.targetModel,
           ...p.tags,
+          ...p.tags.map((t) => `#${t}`),
         ]
           .join('\n')
+          .normalize('NFC')
           .toLowerCase();
         if (!haystack.includes(q)) return false;
       }
@@ -398,16 +401,107 @@ export default function App() {
     }
   };
 
+  const handleSelectFilter = (filter: LibraryFilter) => {
+    setActiveFilter(filter);
+    if (filter.type === 'all') {
+      setActiveTag(null);
+      setSearchQuery('');
+      return;
+    }
+    if (activeTag) {
+      const normalizedActiveTag = activeTag.normalize('NFC');
+      const hasMatch = allPrompts.some((p) => {
+        if (filter.type === 'favorites' && !p.isFavorite) return false;
+        if (filter.type === 'shared' && !p.isShared) return false;
+        if (filter.type === 'category' && p.categoryId !== filter.categoryId) return false;
+        return p.tags.some((t) => t.normalize('NFC') === normalizedActiveTag);
+      });
+      if (!hasMatch) {
+        setActiveTag(null);
+      }
+    }
+  };
+
+  const handleSelectTag = (tag: string | null) => {
+    if (!tag) {
+      setActiveTag(null);
+      return;
+    }
+    const normalizedTag = tag.normalize('NFC');
+    setActiveTag(normalizedTag);
+
+    const q = searchQuery.normalize('NFC').trim().toLowerCase();
+    const matchesCurrentScope = allPrompts.filter((p) => {
+      if (activeFilter.type === 'favorites' && !p.isFavorite) return false;
+      if (activeFilter.type === 'shared' && !p.isShared) return false;
+      if (activeFilter.type === 'category' && p.categoryId !== activeFilter.categoryId) return false;
+      if (!p.tags.some((t) => t.normalize('NFC') === normalizedTag)) return false;
+      if (q) {
+        const haystack = [
+          p.title,
+          p.description,
+          p.content,
+          p.systemPrompt,
+          p.categoryName,
+          p.targetModel,
+          ...p.tags,
+          ...p.tags.map((t) => `#${t}`),
+        ]
+          .join('\n')
+          .normalize('NFC')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    let effectiveMatches = matchesCurrentScope;
+    if (matchesCurrentScope.length === 0) {
+      setActiveFilter({ type: 'all' });
+      setSearchQuery('');
+      effectiveMatches = allPrompts.filter((p) =>
+        p.tags.some((t) => t.normalize('NFC') === normalizedTag)
+      );
+    }
+
+    if (
+      viewMode === 'gallery' &&
+      effectiveMatches.length > 0 &&
+      !effectiveMatches.some((p) => Boolean(p.imageUrl && p.imageUrl.trim()))
+    ) {
+      setViewMode('cards');
+    }
+  };
+
   const handleSavePrompt = async (input: PromptInput, existingId?: string) => {
     if (existingId) {
       const updated = await updatePromptApi(existingId, input);
       await refreshLibrary();
       setSelectedPromptId(updated.id);
+      if (activeTag && !updated.tags.some((t) => t.normalize('NFC') === activeTag.normalize('NFC'))) {
+        setActiveTag(null);
+      }
       showToast('Prompt updated');
     } else {
       const created = await createPromptApi(input);
       await refreshLibrary();
       setSelectedPromptId(created.id);
+      if (activeTag && !created.tags.some((t) => t.normalize('NFC') === activeTag.normalize('NFC'))) {
+        setActiveTag(null);
+      }
+      if (searchQuery.trim()) {
+        setSearchQuery('');
+      }
+      if (
+        (activeFilter.type === 'favorites' && !created.isFavorite) ||
+        (activeFilter.type === 'shared' && !created.isShared) ||
+        (activeFilter.type === 'category' && created.categoryId !== activeFilter.categoryId)
+      ) {
+        setActiveFilter({ type: 'all' });
+      }
+      if (viewMode === 'gallery' && !(created.imageUrl && created.imageUrl.trim())) {
+        setViewMode('cards');
+      }
       showToast('Prompt saved to library');
     }
   };
@@ -480,7 +574,7 @@ export default function App() {
       <Header
         activeFilter={activeFilter}
         onSelectFilter={(filter) => {
-          setActiveFilter(filter);
+          handleSelectFilter(filter);
           setMobileSidebarOpen(false);
         }}
         onNewPrompt={openNewPromptPopup}
@@ -500,8 +594,8 @@ export default function App() {
           theme={theme}
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
-          onSelectFilter={(filter) => setActiveFilter(filter)}
-          onSelectTag={(tag) => setActiveTag(tag)}
+          onSelectFilter={handleSelectFilter}
+          onSelectTag={handleSelectTag}
           onOpenCategoryManager={() => setCategoryModalOpen(true)}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           onExport={handleExport}
@@ -758,7 +852,11 @@ export default function App() {
                     onDelete={() => handleDeletePrompt(prompt.id)}
                     onToggleFavorite={() => handleToggleFavorite(prompt)}
                     onShare={() => handleQuickShareFromCard(prompt)}
-                    onTagClick={(tag) => setActiveTag((prev) => (prev === tag ? null : tag))}
+                    onTagClick={(tag) =>
+                      handleSelectTag(
+                        activeTag && activeTag.normalize('NFC') === tag.normalize('NFC') ? null : tag
+                      )
+                    }
                     onViewImage={(url, title) => setLightboxImage({ url, title })}
                   />
                 ))}
@@ -778,7 +876,11 @@ export default function App() {
         onDelete={handleDeletePrompt}
         onToggleFavorite={handleToggleFavorite}
         onToggleShare={handleToggleShare}
-        onSelectTag={(tag) => setActiveTag((prev) => (prev === tag ? null : tag))}
+        onSelectTag={(tag) =>
+          handleSelectTag(
+            activeTag && activeTag.normalize('NFC') === tag.normalize('NFC') ? null : tag
+          )
+        }
         onViewImage={(url, title) => setLightboxImage({ url, title })}
       />
 
