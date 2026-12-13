@@ -24,17 +24,21 @@ import {
   updateCategoryApi,
   updatePromptApi,
 } from './lib/api';
+import {
+  buildRelativeUrlFromPageState,
+  persistPageStateToStorage,
+  readPageStateFromUrl,
+  type PersistedPageState,
+} from './lib/pageState';
 import { getShareUrl } from './lib/template';
 import type { Category, LibraryFilter, PromptInput, PromptItem, SortOption, TagSummary } from './types/prompt';
 
-function readShareSlugFromUrl(): string | null {
-  const params = new URLSearchParams(window.location.search);
-  const slug = params.get('share');
-  return slug && slug.trim() ? slug.trim() : null;
-}
+const SCROLL_STORAGE_KEY = 'prompthub-scroll-y';
 
 export default function App() {
-  const [shareSlug, setShareSlug] = useState<string | null>(() => readShareSlugFromUrl());
+  const [initialPageState] = useState<PersistedPageState>(() => readPageStateFromUrl(true));
+
+  const [shareSlug, setShareSlug] = useState<string | null>(initialPageState.shareSlug);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('prompthub-theme') ?? localStorage.getItem('promptshelf-theme');
     return saved === 'dark' ? 'dark' : 'light';
@@ -46,28 +50,36 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState<LibraryFilter>({ type: 'all' });
-  const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<SortOption>('updated');
-  const [viewMode, setViewMode] = useState<'cards' | 'gallery'>(() => {
-    const saved = localStorage.getItem('prompthub-view-mode');
-    return saved === 'gallery' ? 'gallery' : 'cards';
-  });
+  const [searchQuery, setSearchQuery] = useState(initialPageState.searchQuery);
+  const [activeFilter, setActiveFilter] = useState<LibraryFilter>(initialPageState.activeFilter);
+  const [activeTag, setActiveTag] = useState<string | null>(initialPageState.activeTag);
+  const [sortBy, setSortBy] = useState<SortOption>(initialPageState.sortBy);
+  const [viewMode, setViewMode] = useState<'cards' | 'gallery'>(initialPageState.viewMode);
 
-  const [selectedPromptId, setSelectedPromptId] = useState<string | null>(null);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [selectedPromptId, setSelectedPromptId] = useState<string | null>(initialPageState.selectedPromptId);
+  const [inspectorOpen, setInspectorOpen] = useState(initialPageState.inspectorOpen);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editingPrompt, setEditingPrompt] = useState<PromptItem | null>(null);
-  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(initialPageState.editorOpen);
+  const [editingPromptId, setEditingPromptId] = useState<string | null>(initialPageState.editingPromptId);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(initialPageState.categoryModalOpen);
 
   const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(
+    initialPageState.lightboxImage
+  );
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const hasSyncedInitialRef = useRef(false);
+  const fromPopStateRef = useRef(false);
+  const prevNavSignatureRef = useRef<string | null>(null);
+  const hasRestoredScrollRef = useRef(false);
+
+  const editingPrompt = useMemo(
+    () => (editingPromptId ? allPrompts.find((p) => p.id === editingPromptId) ?? null : null),
+    [allPrompts, editingPromptId]
+  );
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -87,16 +99,126 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem('prompthub-view-mode', viewMode);
-  }, [viewMode]);
+    const pageState: PersistedPageState = {
+      shareSlug,
+      activeFilter,
+      activeTag,
+      searchQuery,
+      sortBy,
+      viewMode,
+      selectedPromptId,
+      inspectorOpen,
+      categoryModalOpen,
+      editorOpen,
+      editingPromptId,
+      lightboxImage,
+    };
+    persistPageStateToStorage(pageState);
+
+    const nextUrl = buildRelativeUrlFromPageState(pageState);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    const navSignature = JSON.stringify({
+      shareSlug,
+      activeFilter,
+      activeTag,
+      viewMode,
+      selectedPromptId: inspectorOpen ? selectedPromptId : null,
+      inspectorOpen,
+      categoryModalOpen,
+      editorOpen,
+      editingPromptId,
+    });
+
+    if (fromPopStateRef.current) {
+      fromPopStateRef.current = false;
+      prevNavSignatureRef.current = navSignature;
+      return;
+    }
+
+    if (!hasSyncedInitialRef.current) {
+      hasSyncedInitialRef.current = true;
+      prevNavSignatureRef.current = navSignature;
+      if (nextUrl !== currentUrl) {
+        window.history.replaceState(null, '', nextUrl);
+      }
+      return;
+    }
+
+    if (nextUrl !== currentUrl) {
+      if (navSignature !== prevNavSignatureRef.current) {
+        window.history.pushState(null, '', nextUrl);
+      } else {
+        window.history.replaceState(null, '', nextUrl);
+      }
+    }
+    prevNavSignatureRef.current = navSignature;
+  }, [
+    shareSlug,
+    activeFilter,
+    activeTag,
+    searchQuery,
+    sortBy,
+    viewMode,
+    selectedPromptId,
+    inspectorOpen,
+    categoryModalOpen,
+    editorOpen,
+    editingPromptId,
+    lightboxImage,
+  ]);
 
   useEffect(() => {
     const onPopState = () => {
-      setShareSlug(readShareSlugFromUrl());
+      const next = readPageStateFromUrl(false);
+      fromPopStateRef.current = true;
+      setShareSlug(next.shareSlug);
+      setActiveFilter(next.activeFilter);
+      setActiveTag(next.activeTag);
+      setSearchQuery(next.searchQuery);
+      setSortBy(next.sortBy);
+      setViewMode(next.viewMode);
+      setSelectedPromptId(next.selectedPromptId);
+      setInspectorOpen(next.inspectorOpen);
+      setCategoryModalOpen(next.categoryModalOpen);
+      setEditorOpen(next.editorOpen);
+      setEditingPromptId(next.editingPromptId);
+      setLightboxImage(next.lightboxImage);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  useEffect(() => {
+    const saveScroll = () => {
+      try {
+        sessionStorage.setItem(SCROLL_STORAGE_KEY, String(window.scrollY));
+      } catch {
+        // Ignore storage errors
+      }
+    };
+    window.addEventListener('scroll', saveScroll, { passive: true });
+    window.addEventListener('beforeunload', saveScroll);
+    return () => {
+      window.removeEventListener('scroll', saveScroll);
+      window.removeEventListener('beforeunload', saveScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loading || shareSlug || hasRestoredScrollRef.current) return;
+    hasRestoredScrollRef.current = true;
+    try {
+      const raw = sessionStorage.getItem(SCROLL_STORAGE_KEY);
+      const y = raw ? Number(raw) : 0;
+      if (Number.isFinite(y) && y > 0) {
+        window.requestAnimationFrame(() => {
+          window.scrollTo(0, y);
+        });
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [loading, shareSlug]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -128,9 +250,23 @@ export default function App() {
       setAllPrompts(promptsData);
       setCategories(categoriesData);
       setTags(tagsData);
+      setActiveFilter((prev) => {
+        if (prev.type === 'category' && !categoriesData.some((c) => c.id === prev.categoryId)) {
+          return { type: 'all' };
+        }
+        return prev;
+      });
       setSelectedPromptId((prev) => {
         if (prev && promptsData.some((p) => p.id === prev)) return prev;
+        setInspectorOpen(false);
         return promptsData[0]?.id ?? null;
+      });
+      setEditingPromptId((prev) => {
+        if (prev && !promptsData.some((p) => p.id === prev)) {
+          setEditorOpen(false);
+          return null;
+        }
+        return prev;
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load prompt library.');
@@ -209,13 +345,14 @@ export default function App() {
   }, [activeFilter, activeCategoryName]);
 
   const openNewPromptPopup = () => {
-    setEditingPrompt(null);
+    setEditingPromptId(null);
     setEditorOpen(true);
   };
 
   const openEditPromptPopup = (prompt: PromptItem) => {
     setInspectorOpen(false);
-    setEditingPrompt(prompt);
+    setSelectedPromptId(prompt.id);
+    setEditingPromptId(prompt.id);
     setEditorOpen(true);
   };
 
@@ -280,6 +417,7 @@ export default function App() {
       await deletePromptApi(promptId);
       setInspectorOpen(false);
       setEditorOpen(false);
+      setEditingPromptId(null);
       await refreshLibrary();
       showToast('Prompt deleted');
     } catch (err) {
@@ -316,9 +454,6 @@ export default function App() {
   };
 
   const exitShareView = () => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('share');
-    window.history.pushState({}, '', url.toString());
     setShareSlug(null);
   };
 
@@ -649,12 +784,15 @@ export default function App() {
 
       {/* Popup Dialog for Creating or Editing Prompts */}
       <PromptEditorModal
-        open={editorOpen}
+        open={editorOpen && (!editingPromptId || Boolean(editingPrompt))}
         editingPrompt={editingPrompt}
         categories={categories}
         existingTags={tags}
         defaultCategoryId={activeFilter.type === 'category' ? activeFilter.categoryId : undefined}
-        onClose={() => setEditorOpen(false)}
+        onClose={() => {
+          setEditorOpen(false);
+          setEditingPromptId(null);
+        }}
         onSave={handleSavePrompt}
         onDelete={handleDeletePrompt}
         onViewImage={(url, title) => setLightboxImage({ url, title })}

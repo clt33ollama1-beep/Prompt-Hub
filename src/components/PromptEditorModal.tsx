@@ -1,11 +1,12 @@
 import { Check, Copy, Eye, ImagePlus, Link2, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { uploadPromptImageApi } from '../lib/api';
 import { PRESET_COVERS } from '../lib/covers';
 import {
   extractTemplateVariables,
   formatRelativeDate,
   getShareUrl,
+  normalizeTag,
   renderTemplate,
 } from '../lib/template';
 import type { Category, PromptInput, PromptItem, TagSummary } from '../types/prompt';
@@ -148,7 +149,7 @@ export function PromptEditorModal({
   );
 
   const suggestedTags = useMemo(() => {
-    const cleanInput = tagInput.trim().toLowerCase().replace(/^#+/, '');
+    const cleanInput = tagInput.normalize('NFC').trim().toLowerCase().replace(/^#+/, '');
     return existingTags
       .map((t) => t.tag)
       .filter((t) => !tags.includes(t) && (!cleanInput || t.includes(cleanInput)))
@@ -162,23 +163,48 @@ export function PromptEditorModal({
 
   if (!open) return null;
 
+  const commitTags = (raw: string) => {
+    const parts = raw
+      .split(/[,，]+/)
+      .map((part) => normalizeTag(part))
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    setTags((prev) => {
+      const next = [...prev];
+      for (const clean of parts) {
+        if (!next.includes(clean) && next.length < 12) {
+          next.push(clean);
+        }
+      }
+      return next;
+    });
+  };
+
   const addTag = (raw: string) => {
-    const clean = raw
-      .toLowerCase()
-      .trim()
-      .replace(/^#+/, '')
-      .replace(/[^a-z0-9\-_]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 32);
-    if (!clean) return;
-    if (!tags.includes(clean) && tags.length < 12) {
-      setTags((prev) => [...prev, clean]);
-    }
+    commitTags(raw);
     setTagInput('');
   };
 
+  const handleTagInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    const isComposing = Boolean((e.nativeEvent as InputEvent).isComposing);
+    if (!isComposing && /[,，]/.test(val)) {
+      const endsWithSeparator = /[,，]\s*$/.test(val);
+      const chunks = val.split(/[,，]/);
+      const trailing = endsWithSeparator ? '' : (chunks.pop() ?? '').trimStart();
+      const completed = chunks.join(',');
+      if (completed.trim()) {
+        commitTags(completed);
+      }
+      setTagInput(trailing);
+      return;
+    }
+    setTagInput(val);
+  };
+
   const handleTagKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',') {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
       e.preventDefault();
       addTag(tagInput);
     } else if (e.key === 'Backspace' && !tagInput && tags.length > 0) {
@@ -223,21 +249,12 @@ export function PromptEditorModal({
     setSaving(true);
     setError(null);
     try {
-      const pendingTag = tagInput.trim();
-      const finalTags = pendingTag
-        ? Array.from(
-            new Set(
-              [
-                ...tags,
-                pendingTag
-                  .toLowerCase()
-                  .replace(/^#+/, '')
-                  .replace(/[^a-z0-9\-_]+/g, '-')
-                  .replace(/^-+|-+$/g, '')
-                  .slice(0, 32),
-              ].filter(Boolean)
-            )
-          )
+      const pendingTags = tagInput
+        .split(/[,，]+/)
+        .map((part) => normalizeTag(part))
+        .filter(Boolean);
+      const finalTags = pendingTags.length > 0
+        ? Array.from(new Set([...tags, ...pendingTags])).slice(0, 12)
         : tags;
 
       await onSave(
@@ -523,9 +540,9 @@ export function PromptEditorModal({
                 <input
                   type="text"
                   value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
+                  onChange={handleTagInputChange}
                   onKeyDown={handleTagKeyDown}
-                  placeholder={tags.length === 0 ? 'typescript, security...' : 'Add tag...'}
+                  placeholder={tags.length === 0 ? 'typescript, 写实人像...' : 'Add tag...'}
                   className="min-w-[100px] flex-1 bg-transparent font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
                 {tagInput.trim() && (

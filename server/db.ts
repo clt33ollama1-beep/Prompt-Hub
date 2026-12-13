@@ -98,13 +98,17 @@ function slugify(value: string): string {
 }
 
 export function normalizeTag(raw: string): string {
-  return raw
-    .toLowerCase()
-    .trim()
-    .replace(/^#+/, '')
-    .replace(/[^a-z0-9\-_]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 32);
+  return Array.from(
+    raw
+      .normalize('NFC')
+      .trim()
+      .toLowerCase()
+      .replace(/^[#\s]+/, '')
+      .replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-')
+      .replace(/^-+|-+$/g, '')
+  )
+    .slice(0, 32)
+    .join('');
 }
 
 export function sanitizeImageUrl(raw: unknown): string {

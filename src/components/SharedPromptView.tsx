@@ -17,16 +17,59 @@ interface SharedPromptViewProps {
   onForkedPrompt: (prompt: PromptItem) => void;
 }
 
+function readShareSessionState(slug: string): {
+  varValues: Record<string, string>;
+  lightboxImage: { url: string; title: string } | null;
+} {
+  try {
+    const raw = sessionStorage.getItem(`prompthub-share-state:${slug}`);
+    if (!raw) return { varValues: {}, lightboxImage: null };
+    const parsed = JSON.parse(raw) as {
+      varValues?: unknown;
+      lightboxImage?: { url?: unknown; title?: unknown } | null;
+    };
+    const varValues: Record<string, string> = {};
+    if (parsed.varValues && typeof parsed.varValues === 'object') {
+      for (const [k, v] of Object.entries(parsed.varValues)) {
+        if (typeof v === 'string') varValues[k] = v;
+      }
+    }
+    const lb =
+      parsed.lightboxImage &&
+      typeof parsed.lightboxImage.url === 'string' &&
+      parsed.lightboxImage.url.trim()
+        ? {
+            url: parsed.lightboxImage.url,
+            title:
+              typeof parsed.lightboxImage.title === 'string'
+                ? parsed.lightboxImage.title
+                : 'Prompt Image',
+          }
+        : null;
+    return { varValues, lightboxImage: lb };
+  } catch {
+    return { varValues: {}, lightboxImage: null };
+  }
+}
+
 export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPromptViewProps) {
   const [prompt, setPrompt] = useState<PromptItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [varValues, setVarValues] = useState<Record<string, string>>({});
+  const [varValues, setVarValues] = useState<Record<string, string>>(
+    () => readShareSessionState(slug).varValues
+  );
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [forking, setForking] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(
+    () => readShareSessionState(slug).lightboxImage
+  );
 
   useEffect(() => {
+    const saved = readShareSessionState(slug);
+    setVarValues(saved.varValues);
+    setLightboxImage(saved.lightboxImage);
+
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -34,7 +77,6 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
       .then((data) => {
         if (!cancelled) {
           setPrompt(data);
-          setVarValues({});
         }
       })
       .catch((err) => {
@@ -49,6 +91,17 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
       cancelled = true;
     };
   }, [slug]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        `prompthub-share-state:${slug}`,
+        JSON.stringify({ varValues, lightboxImage })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [slug, varValues, lightboxImage]);
 
   const variables = useMemo(
     () => (prompt ? extractTemplateVariables(prompt.content, prompt.systemPrompt) : []),

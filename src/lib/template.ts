@@ -55,6 +55,20 @@ export function formatRelativeDate(iso: string): string {
   return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+export function normalizeTag(raw: string): string {
+  return Array.from(
+    raw
+      .normalize('NFC')
+      .trim()
+      .toLowerCase()
+      .replace(/^[#\s]+/, '')
+      .replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-')
+      .replace(/^-+|-+$/g, '')
+  )
+    .slice(0, 32)
+    .join('');
+}
+
 export function getShareUrl(slug: string): string {
   const url = new URL(window.location.href);
   url.search = '';

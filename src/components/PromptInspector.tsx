@@ -53,11 +53,38 @@ export function PromptInspector({
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    setVarValues({});
     setConfirmDelete(false);
     setDeleting(false);
     setCopiedKey(null);
+    if (!prompt?.id) {
+      setVarValues({});
+      return;
+    }
+    try {
+      const raw = sessionStorage.getItem(`prompthub-inspector-vars:${prompt.id}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        const restored: Record<string, string> = {};
+        for (const [k, v] of Object.entries(parsed)) {
+          if (typeof v === 'string') restored[k] = v;
+        }
+        setVarValues(restored);
+        return;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setVarValues({});
   }, [prompt?.id]);
+
+  useEffect(() => {
+    if (!prompt?.id) return;
+    try {
+      sessionStorage.setItem(`prompthub-inspector-vars:${prompt.id}`, JSON.stringify(varValues));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [prompt?.id, varValues]);
 
   useEffect(() => {
     if (!open) return;
