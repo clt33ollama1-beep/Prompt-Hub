@@ -37,7 +37,7 @@ export function PromptGalleryTile({
         }
       }}
       aria-label={`Open prompt ${prompt.title}`}
-      className="group relative mb-3 break-inside-avoid overflow-hidden rounded-xl border border-slate-200 bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-600 dark:border-slate-800 dark:bg-slate-900"
+      className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-600 dark:border-slate-800 dark:bg-slate-900"
     >
       {imageUrl && !failed ? (
         <img

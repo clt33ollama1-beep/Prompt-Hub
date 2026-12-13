@@ -36,6 +36,14 @@ import type { Category, LibraryFilter, PromptInput, PromptItem, SortOption, TagS
 
 const SCROLL_STORAGE_KEY = 'prompthub-scroll-y';
 
+function getGalleryColumnCount(): number {
+  if (typeof window === 'undefined') return 6;
+  if (window.innerWidth >= 1024) return 6;
+  if (window.innerWidth >= 768) return 4;
+  if (window.innerWidth >= 640) return 3;
+  return 2;
+}
+
 export default function App() {
   const [initialPageState] = useState<PersistedPageState>(() => readPageStateFromUrl(true));
 
@@ -56,6 +64,7 @@ export default function App() {
   const [activeTag, setActiveTag] = useState<string | null>(initialPageState.activeTag);
   const [sortBy, setSortBy] = useState<SortOption>(initialPageState.sortBy);
   const [viewMode, setViewMode] = useState<'cards' | 'gallery'>(initialPageState.viewMode);
+  const [galleryColCount, setGalleryColCount] = useState<number>(() => getGalleryColumnCount());
 
   const [selectedPromptId, setSelectedPromptId] = useState<string | null>(initialPageState.selectedPromptId);
   const [inspectorOpen, setInspectorOpen] = useState(initialPageState.inspectorOpen);
@@ -98,6 +107,14 @@ export default function App() {
     }
     localStorage.setItem('prompthub-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const onResize = () => {
+      setGalleryColCount(getGalleryColumnCount());
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     const pageState: PersistedPageState = {
@@ -324,6 +341,14 @@ export default function App() {
     () => filteredPrompts.filter((p) => Boolean(p.imageUrl && p.imageUrl.trim())),
     [filteredPrompts]
   );
+
+  const galleryColumns = useMemo(() => {
+    const cols: PromptItem[][] = Array.from({ length: galleryColCount }, () => []);
+    galleryPrompts.forEach((prompt, index) => {
+      cols[index % galleryColCount].push(prompt);
+    });
+    return cols;
+  }, [galleryPrompts, galleryColCount]);
 
   const selectedPrompt = useMemo(
     () =>
@@ -811,28 +836,32 @@ export default function App() {
                 </div>
               </div>
             ) : viewMode === 'gallery' ? (
-              <div className="columns-2 gap-3 sm:columns-3 md:columns-4 lg:columns-6">
-                {galleryPrompts.map((prompt) => (
-                  <PromptGalleryTile
-                    key={prompt.id}
-                    prompt={prompt}
-                    isCopied={copiedCardId === prompt.id}
-                    onSelect={() => {
-                      setSelectedPromptId(prompt.id);
-                      setInspectorOpen(true);
-                    }}
-                    onCopy={() => {
-                      const text = prompt.systemPrompt
-                        ? `${prompt.systemPrompt}\n\n---\n\n${prompt.content}`
-                        : prompt.content;
-                      handleCopyPromptText(text, prompt.id);
-                    }}
-                    onViewImage={() => {
-                      if (prompt.imageUrl) {
-                        setLightboxImage({ url: prompt.imageUrl, title: prompt.title });
-                      }
-                    }}
-                  />
+              <div className="flex items-start gap-3">
+                {galleryColumns.map((columnPrompts, colIndex) => (
+                  <div key={colIndex} className="flex min-w-0 flex-1 flex-col gap-3">
+                    {columnPrompts.map((prompt) => (
+                      <PromptGalleryTile
+                        key={prompt.id}
+                        prompt={prompt}
+                        isCopied={copiedCardId === prompt.id}
+                        onSelect={() => {
+                          setSelectedPromptId(prompt.id);
+                          setInspectorOpen(true);
+                        }}
+                        onCopy={() => {
+                          const text = prompt.systemPrompt
+                            ? `${prompt.systemPrompt}\n\n---\n\n${prompt.content}`
+                            : prompt.content;
+                          handleCopyPromptText(text, prompt.id);
+                        }}
+                        onViewImage={() => {
+                          if (prompt.imageUrl) {
+                            setLightboxImage({ url: prompt.imageUrl, title: prompt.title });
+                          }
+                        }}
+                      />
+                    ))}
+                  </div>
                 ))}
               </div>
             ) : (
