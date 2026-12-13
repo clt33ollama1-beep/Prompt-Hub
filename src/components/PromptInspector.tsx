@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { copyTextToClipboard } from '../lib/clipboard';
 import {
   extractTemplateVariables,
   formatPromptAsMarkdown,
@@ -26,7 +27,7 @@ interface PromptInspectorProps {
   prompt: PromptItem | null;
   open: boolean;
   onClose: () => void;
-  onCopyText: (text: string, promptId: string) => void;
+  onCopyText: (text: string, promptId: string) => Promise<boolean> | void;
   onEdit: (prompt: PromptItem) => void;
   onDelete: (promptId: string) => void;
   onToggleFavorite: (prompt: PromptItem) => void;
@@ -126,8 +127,9 @@ export function PromptInspector({
     }
     if (target.shareSlug) {
       const url = getShareUrl(target.shareSlug);
-      await navigator.clipboard.writeText(url);
-      markCopied('share');
+      if (await copyTextToClipboard(url)) {
+        markCopied('share');
+      }
     }
   };
 
@@ -381,8 +383,9 @@ export function PromptInspector({
                   <button
                     type="button"
                     onClick={async () => {
-                      await navigator.clipboard.writeText(renderedSystem);
-                      markCopied('system');
+                      if (await copyTextToClipboard(renderedSystem)) {
+                        markCopied('system');
+                      }
                     }}
                     className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
                   >
@@ -458,8 +461,9 @@ export function PromptInspector({
               type="button"
               onClick={async () => {
                 const md = formatPromptAsMarkdown(prompt, varValues);
-                await navigator.clipboard.writeText(md);
-                markCopied('markdown');
+                if (await copyTextToClipboard(md)) {
+                  markCopied('markdown');
+                }
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
             >
@@ -469,12 +473,14 @@ export function PromptInspector({
 
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 const full = renderedSystem
                   ? `${renderedSystem}\n\n---\n\n${renderedContent}`
                   : renderedContent;
-                onCopyText(full, prompt.id);
-                markCopied('prompt');
+                const ok = await onCopyText(full, prompt.id);
+                if (ok !== false) {
+                  markCopied('prompt');
+                }
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 dark:text-slate-950 whitespace-nowrap"
             >

@@ -1,6 +1,7 @@
 import { ArrowLeft, BookmarkPlus, Check, Copy, Link2, Maximize2, Share2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchSharedPromptApi, forkSharedPromptApi, recordPromptCopyApi } from '../lib/api';
+import { copyTextToClipboard } from '../lib/clipboard';
 import {
   extractTemplateVariables,
   formatPromptAsMarkdown,
@@ -205,8 +206,9 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                   <button
                     type="button"
                     onClick={async () => {
-                      await navigator.clipboard.writeText(window.location.href);
-                      markCopied('link');
+                      if (await copyTextToClipboard(window.location.href)) {
+                        markCopied('link');
+                      }
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
                   >
@@ -350,8 +352,9 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                         <button
                           type="button"
                           onClick={async () => {
-                            await navigator.clipboard.writeText(renderedSystem);
-                            markCopied('system');
+                            if (await copyTextToClipboard(renderedSystem)) {
+                              markCopied('system');
+                            }
                           }}
                           className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
                         >
@@ -386,8 +389,9 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                 <button
                   type="button"
                   onClick={async () => {
-                    await navigator.clipboard.writeText(formatPromptAsMarkdown(prompt, varValues));
-                    markCopied('md');
+                    if (await copyTextToClipboard(formatPromptAsMarkdown(prompt, varValues))) {
+                      markCopied('md');
+                    }
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap"
                 >
@@ -397,11 +401,13 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                 <button
                   type="button"
                   onClick={async () => {
-                    await navigator.clipboard.writeText(
+                    const copied = await copyTextToClipboard(
                       renderedSystem ? `${renderedSystem}\n\n---\n\n${renderedContent}` : renderedContent
                     );
-                    await recordPromptCopyApi(prompt.id).catch(() => null);
-                    markCopied('prompt');
+                    if (copied) {
+                      await recordPromptCopyApi(prompt.id).catch(() => null);
+                      markCopied('prompt');
+                    }
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 whitespace-nowrap"
                 >

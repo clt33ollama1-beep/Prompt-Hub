@@ -30,6 +30,7 @@ import {
   readPageStateFromUrl,
   type PersistedPageState,
 } from './lib/pageState';
+import { copyTextToClipboard } from './lib/clipboard';
 import { getShareUrl } from './lib/template';
 import type { Category, LibraryFilter, PromptInput, PromptItem, SortOption, TagSummary } from './types/prompt';
 
@@ -359,8 +360,12 @@ export default function App() {
     setEditorOpen(true);
   };
 
-  const handleCopyPromptText = async (text: string, promptId: string) => {
-    await navigator.clipboard.writeText(text);
+  const handleCopyPromptText = async (text: string, promptId: string): Promise<boolean> => {
+    const copied = await copyTextToClipboard(text);
+    if (!copied) {
+      showToast('Unable to access clipboard automatically');
+      return false;
+    }
     setCopiedCardId(promptId);
     window.setTimeout(() => {
       setCopiedCardId((prev) => (prev === promptId ? null : prev));
@@ -372,6 +377,7 @@ export default function App() {
     } catch {
       // Non-blocking counter update
     }
+    return true;
   };
 
   const handleToggleFavorite = async (prompt: PromptItem) => {
@@ -384,8 +390,8 @@ export default function App() {
     const updated = await togglePromptShareApi(prompt.id, !prompt.isShared);
     setAllPrompts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
     if (updated.isShared && updated.shareSlug) {
-      await navigator.clipboard.writeText(getShareUrl(updated.shareSlug)).catch(() => null);
-      showToast('Share link enabled and copied');
+      const copied = await copyTextToClipboard(getShareUrl(updated.shareSlug));
+      showToast(copied ? 'Share link enabled and copied' : 'Share link enabled');
     } else {
       showToast('Share link disabled');
     }
@@ -394,8 +400,8 @@ export default function App() {
 
   const handleQuickShareFromCard = async (prompt: PromptItem) => {
     if (prompt.isShared && prompt.shareSlug) {
-      await navigator.clipboard.writeText(getShareUrl(prompt.shareSlug));
-      showToast('Share link copied to clipboard');
+      const copied = await copyTextToClipboard(getShareUrl(prompt.shareSlug));
+      showToast(copied ? 'Share link copied to clipboard' : 'Unable to copy share link');
     } else {
       await handleToggleShare(prompt);
     }

@@ -1,6 +1,7 @@
 import { Check, Copy, Eye, ImagePlus, Link2, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { uploadPromptImageApi } from '../lib/api';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { PRESET_COVERS } from '../lib/covers';
 import {
   extractTemplateVariables,
@@ -611,8 +612,9 @@ export function PromptEditorModal({
                   <button
                     type="button"
                     onClick={async () => {
-                      await navigator.clipboard.writeText(shareUrl);
-                      markCopied('share');
+                      if (await copyTextToClipboard(shareUrl)) {
+                        markCopied('share');
+                      }
                     }}
                     className="inline-flex shrink-0 items-center gap-1 font-sans font-medium text-indigo-600 hover:underline dark:text-indigo-400"
                   >
@@ -645,8 +647,9 @@ export function PromptEditorModal({
                     const renderedSys = systemPrompt ? renderTemplate(systemPrompt, varValues) : '';
                     const renderedBody = renderTemplate(content, varValues);
                     const full = renderedSys ? `${renderedSys}\n\n---\n\n${renderedBody}` : renderedBody;
-                    await navigator.clipboard.writeText(full);
-                    markCopied('preview');
+                    if (await copyTextToClipboard(full)) {
+                      markCopied('preview');
+                    }
                   }}
                   className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
