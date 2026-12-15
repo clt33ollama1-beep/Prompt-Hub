@@ -284,7 +284,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden lg:flex lg:flex-col w-[228px] xl:w-[252px] shrink-0 border-r border-slate-200 dark:border-slate-800 min-h-0 overflow-hidden">
+      <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:self-start w-[228px] xl:w-[252px] shrink-0 border-r border-slate-200 dark:border-slate-800 min-h-0 overflow-hidden">
         {sidebarContent}
       </aside>
 
@@ -295,7 +295,7 @@ export function Sidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-[280px] max-w-[85vw] border-r border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-950">
+          <aside className="relative z-10 h-full w-[280px] max-w-[85vw] border-r border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-950">
             {sidebarContent}
           </aside>
         </div>
