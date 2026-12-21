@@ -20,6 +20,7 @@ import {
   getShareUrl,
   renderTemplate,
 } from '../lib/template';
+import { useBackdropClose } from '../lib/useBackdropClose';
 import type { PromptItem } from '../types/prompt';
 import { PromptCover } from './PromptCover';
 
@@ -52,6 +53,7 @@ export function PromptInspector({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const backdropCloseProps = useBackdropClose(onClose);
 
   useEffect(() => {
     setConfirmDelete(false);
@@ -144,9 +146,7 @@ export function PromptInspector({
       role="dialog"
       aria-modal="true"
       aria-labelledby="prompt-inspector-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      {...backdropCloseProps}
     >
       <div className="flex h-[94vh] sm:h-[92vh] w-full max-w-[1680px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         {/* Top Bar */}

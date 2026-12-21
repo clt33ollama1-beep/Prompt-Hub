@@ -1,5 +1,6 @@
 import { Check, Edit2, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useBackdropClose } from '../lib/useBackdropClose';
 import type { Category } from '../types/prompt';
 
 interface CategoryManagerModalProps {
@@ -21,6 +22,7 @@ export function CategoryManagerModal({
 }: CategoryManagerModalProps) {
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
+  const backdropCloseProps = useBackdropClose(onClose);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
@@ -97,9 +99,7 @@ export function CategoryManagerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="category-manager-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      {...backdropCloseProps}
     >
       <div className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">

@@ -10,6 +10,7 @@ import {
   normalizeTag,
   renderTemplate,
 } from '../lib/template';
+import { useBackdropClose } from '../lib/useBackdropClose';
 import type { Category, PromptInput, PromptItem, TagSummary } from '../types/prompt';
 import { PromptCover } from './PromptCover';
 
@@ -93,6 +94,7 @@ export function PromptEditorModal({
   const [error, setError] = useState<string | null>(null);
 
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const backdropCloseProps = useBackdropClose(onClose);
 
   const sortedCategories = useMemo(
     () => [...categories].sort((a, b) => a.name.localeCompare(b.name)),
@@ -301,9 +303,7 @@ export function PromptEditorModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="prompt-editor-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      {...backdropCloseProps}
     >
       <div
         className="flex h-[96vh] sm:h-[94vh] w-full max-w-[1680px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"

@@ -1,5 +1,6 @@
 import { Download, Maximize2, Minimize2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useBackdropClose } from '../lib/useBackdropClose';
 
 interface ImageLightboxModalProps {
   imageUrl: string | null;
@@ -11,6 +12,7 @@ export function ImageLightboxModal({ imageUrl, title, onClose }: ImageLightboxMo
   const [actualSize, setActualSize] = useState(false);
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
   const [failed, setFailed] = useState(false);
+  const backdropCloseProps = useBackdropClose(onClose);
 
   useEffect(() => {
     setActualSize(false);
@@ -95,9 +97,7 @@ export function ImageLightboxModal({ imageUrl, title, onClose }: ImageLightboxMo
       {/* Scrollable / Centered Canvas */}
       <div
         className="flex min-h-0 flex-1 overflow-auto p-4 sm:p-8"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
+        {...backdropCloseProps}
       >
         {failed ? (
           <div className="m-auto rounded-xl border border-white/10 bg-slate-900 px-6 py-5 text-center text-sm text-slate-300">
