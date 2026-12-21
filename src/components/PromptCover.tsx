@@ -1,5 +1,6 @@
-import { Code2, Maximize2 } from 'lucide-react';
+import { Code2, Maximize2, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { isVideoUrl } from '../lib/media';
 
 interface PromptCoverProps {
   imageUrl?: string;
@@ -8,6 +9,7 @@ interface PromptCoverProps {
   className?: string;
   compact?: boolean;
   imageFit?: 'cover' | 'contain';
+  showVideoControls?: boolean;
   onImageClick?: () => void;
 }
 
@@ -18,6 +20,7 @@ export function PromptCover({
   className = '',
   compact = false,
   imageFit = 'cover',
+  showVideoControls = false,
   onImageClick,
 }: PromptCoverProps) {
   const [failed, setFailed] = useState(false);
@@ -27,9 +30,30 @@ export function PromptCover({
   }, [imageUrl]);
 
   const trimmed = imageUrl?.trim() ?? '';
+  const isVideo = isVideoUrl(trimmed);
   const fitClass = imageFit === 'contain' ? 'object-contain' : 'object-cover';
 
   if (trimmed && !failed) {
+    if (isVideo && showVideoControls) {
+      return (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`relative flex items-center justify-center overflow-hidden bg-slate-950 ${className}`}
+        >
+          <video
+            src={trimmed}
+            controls
+            playsInline
+            loop
+            preload="metadata"
+            aria-label={`${title} cover video`}
+            onError={() => setFailed(true)}
+            className={`h-full w-full ${fitClass}`}
+          />
+        </div>
+      );
+    }
+
     if (onImageClick) {
       return (
         <button
@@ -38,19 +62,43 @@ export function PromptCover({
             e.stopPropagation();
             onImageClick();
           }}
-          aria-label={`View original image for ${title}`}
-          title="Click to view original image"
+          aria-label={`View original ${isVideo ? 'video' : 'image'} for ${title}`}
+          title={`Click to view original ${isVideo ? 'video' : 'image'}`}
           className={`group/cover relative flex items-center justify-center overflow-hidden bg-slate-100 p-0 text-left cursor-zoom-in focus-visible:outline-2 focus-visible:outline-indigo-600 dark:bg-slate-800 ${className}`}
         >
-          <img
-            src={trimmed}
-            alt={`${title} cover`}
-            referrerPolicy="no-referrer"
-            onError={() => setFailed(true)}
-            className={`h-full w-full ${fitClass} transition-transform duration-200 ${
-              imageFit === 'cover' ? 'group-hover/cover:scale-[1.03]' : 'group-hover/cover:scale-[1.01]'
-            }`}
-          />
+          {isVideo ? (
+            <video
+              src={trimmed}
+              muted
+              loop
+              playsInline
+              autoPlay
+              preload="metadata"
+              aria-label={`${title} cover video`}
+              onError={() => setFailed(true)}
+              className={`h-full w-full ${fitClass} transition-transform duration-200 ${
+                imageFit === 'cover' ? 'group-hover/cover:scale-[1.03]' : 'group-hover/cover:scale-[1.01]'
+              }`}
+            />
+          ) : (
+            <img
+              src={trimmed}
+              alt={`${title} cover`}
+              referrerPolicy="no-referrer"
+              onError={() => setFailed(true)}
+              className={`h-full w-full ${fitClass} transition-transform duration-200 ${
+                imageFit === 'cover' ? 'group-hover/cover:scale-[1.03]' : 'group-hover/cover:scale-[1.01]'
+              }`}
+            />
+          )}
+          {isVideo && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-950/65 text-white"
+            >
+              <Play className="h-3 w-3 fill-current" />
+            </span>
+          )}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute right-2 bottom-2 inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-950/65 text-white opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100"
@@ -63,13 +111,35 @@ export function PromptCover({
 
     return (
       <div className={`relative overflow-hidden bg-slate-100 dark:bg-slate-800 ${className}`}>
-        <img
-          src={trimmed}
-          alt={`${title} cover`}
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className={`h-full w-full ${fitClass}`}
-        />
+        {isVideo ? (
+          <>
+            <video
+              src={trimmed}
+              muted
+              loop
+              playsInline
+              autoPlay
+              preload="metadata"
+              aria-label={`${title} cover video`}
+              onError={() => setFailed(true)}
+              className={`h-full w-full ${fitClass}`}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-950/65 text-white"
+            >
+              <Play className="h-3 w-3 fill-current" />
+            </span>
+          </>
+        ) : (
+          <img
+            src={trimmed}
+            alt={`${title} cover`}
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+            className={`h-full w-full ${fitClass}`}
+          />
+        )}
       </div>
     );
   }

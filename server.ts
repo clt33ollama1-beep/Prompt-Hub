@@ -32,7 +32,7 @@ async function startServer() {
   const httpServer = http.createServer(app);
   const PORT = Number(process.env.PORT) || 3000;
 
-  app.use('/api/uploads', express.raw({ type: 'image/*', limit: '512mb' }));
+  app.use('/api/uploads', express.raw({ type: ['image/*', 'video/*'], limit: '512mb' }));
   app.use(express.json({ limit: '256mb' }));
   app.use('/uploads', express.static(UPLOADS_DIR));
 

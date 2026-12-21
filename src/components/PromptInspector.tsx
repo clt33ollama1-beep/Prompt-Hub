@@ -226,6 +226,7 @@ export function PromptInspector({
               title={prompt.title}
               categoryName={prompt.categoryName}
               imageFit="contain"
+              showVideoControls
               onImageClick={
                 prompt.imageUrl && onViewImage ? () => onViewImage(prompt.imageUrl!, prompt.title) : undefined
               }

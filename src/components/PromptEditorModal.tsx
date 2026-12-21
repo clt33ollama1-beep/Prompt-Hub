@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent,
 import { uploadPromptImageApi } from '../lib/api';
 import { copyTextToClipboard } from '../lib/clipboard';
 import { PRESET_COVERS } from '../lib/covers';
+import { ACCEPTED_MEDIA_TYPES } from '../lib/media';
 import {
   extractTemplateVariables,
   formatRelativeDate,
@@ -366,7 +367,7 @@ export function PromptEditorModal({
               <div className="flex items-center justify-between">
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
                   <ImagePlus className="h-3.5 w-3.5 text-slate-400" />
-                  Cover Image
+                  Cover Image / Video
                 </label>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -391,7 +392,7 @@ export function PromptEditorModal({
                   <input
                     ref={imageInputRef}
                     type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp"
+                    accept={ACCEPTED_MEDIA_TYPES}
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
@@ -422,7 +423,7 @@ export function PromptEditorModal({
                 type="text"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Paste image URL or select a preset..."
+                placeholder="Paste image or video URL, or select a preset..."
                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
 

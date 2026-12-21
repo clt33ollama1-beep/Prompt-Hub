@@ -131,7 +131,7 @@ export async function importLibraryApi(payload: unknown): Promise<{ importedProm
 }
 
 export async function uploadPromptImageApi(file: File): Promise<string> {
-  if (file.type && file.type.startsWith('image/')) {
+  if (file.type && (file.type.startsWith('image/') || file.type.startsWith('video/'))) {
     const res = await fetch('/api/uploads', {
       method: 'POST',
       headers: { 'Content-Type': file.type },
@@ -150,10 +150,10 @@ export async function uploadPromptImageApi(file: File): Promise<string> {
       if (typeof reader.result === 'string') {
         resolve(reader.result);
       } else {
-        reject(new Error('Could not read selected image file.'));
+        reject(new Error('Could not read selected media file.'));
       }
     };
-    reader.onerror = () => reject(new Error('Failed to read image file.'));
+    reader.onerror = () => reject(new Error('Failed to read media file.'));
     reader.readAsDataURL(file);
   });
 

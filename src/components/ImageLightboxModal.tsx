@@ -1,5 +1,6 @@
 import { Download, Maximize2, Minimize2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { isVideoUrl } from '../lib/media';
 import { useBackdropClose } from '../lib/useBackdropClose';
 
 interface ImageLightboxModalProps {
@@ -36,25 +37,28 @@ export function ImageLightboxModal({ imageUrl, title, onClose }: ImageLightboxMo
 
   if (!imageUrl) return null;
 
+  const isVideo = isVideoUrl(imageUrl);
   const downloadName = title
     ? `${title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'prompt-image'}`
-    : 'prompt-image';
+        .replace(/^-+|-+$/g, '') || (isVideo ? 'prompt-video' : 'prompt-image')}`
+    : isVideo
+      ? 'prompt-video'
+      : 'prompt-image';
 
   return (
     <div
       className="fixed inset-0 z-[70] flex flex-col bg-slate-950/90 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label={title ? `Original image for ${title}` : 'Original image viewer'}
+      aria-label={title ? `Original ${isVideo ? 'video' : 'image'} for ${title}` : `Original ${isVideo ? 'video' : 'image'} viewer`}
     >
       {/* Top Bar */}
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <span className="truncate text-sm font-medium text-white">
-            {title || 'Original Image'}
+            {title || (isVideo ? 'Original Video' : 'Original Image')}
           </span>
           {dimensions && (
             <span className="shrink-0 font-mono text-xs tabular-nums text-slate-400">
@@ -101,8 +105,28 @@ export function ImageLightboxModal({ imageUrl, title, onClose }: ImageLightboxMo
       >
         {failed ? (
           <div className="m-auto rounded-xl border border-white/10 bg-slate-900 px-6 py-5 text-center text-sm text-slate-300">
-            Unable to load original image.
+            {isVideo ? 'Unable to load original video.' : 'Unable to load original image.'}
           </div>
+        ) : isVideo ? (
+          <video
+            src={imageUrl}
+            controls
+            autoPlay
+            playsInline
+            loop
+            preload="metadata"
+            aria-label={title ? `${title} original video` : 'Original video'}
+            onLoadedMetadata={(e) => {
+              const video = e.currentTarget;
+              if (video.videoWidth && video.videoHeight) {
+                setDimensions({ width: video.videoWidth, height: video.videoHeight });
+              }
+            }}
+            onError={() => setFailed(true)}
+            className={`m-auto rounded-lg bg-black shadow-2xl ${
+              actualSize ? 'max-h-none max-w-none' : 'max-h-full max-w-full object-contain'
+            }`}
+          />
         ) : (
           <img
             src={imageUrl}

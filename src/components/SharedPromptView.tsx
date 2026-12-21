@@ -252,6 +252,7 @@ export function SharedPromptView({ slug, onExitShare, onForkedPrompt }: SharedPr
                     title={prompt.title}
                     categoryName={prompt.categoryName}
                     imageFit="contain"
+                    showVideoControls
                     onImageClick={
                       prompt.imageUrl
                         ? () => setLightboxImage({ url: prompt.imageUrl!, title: prompt.title })

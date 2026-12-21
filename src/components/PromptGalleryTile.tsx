@@ -1,5 +1,6 @@
-import { Check, Code2, Copy, Maximize2 } from 'lucide-react';
+import { Check, Code2, Copy, Maximize2, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { isVideoUrl } from '../lib/media';
 import type { PromptItem } from '../types/prompt';
 
 interface PromptGalleryTileProps {
@@ -19,6 +20,7 @@ export function PromptGalleryTile({
 }: PromptGalleryTileProps) {
   const [failed, setFailed] = useState(false);
   const imageUrl = prompt.imageUrl?.trim() ?? '';
+  const isVideo = isVideoUrl(imageUrl);
 
   useEffect(() => {
     setFailed(false);
@@ -40,14 +42,36 @@ export function PromptGalleryTile({
       className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-600 dark:border-slate-800 dark:bg-slate-900"
     >
       {imageUrl && !failed ? (
-        <img
-          src={imageUrl}
-          alt={prompt.title}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="block h-auto w-full transition-transform duration-200 group-hover:scale-[1.02]"
-        />
+        isVideo ? (
+          <>
+            <video
+              src={imageUrl}
+              muted
+              loop
+              playsInline
+              autoPlay
+              preload="metadata"
+              aria-label={prompt.title}
+              onError={() => setFailed(true)}
+              className="block h-auto w-full transition-transform duration-200 group-hover:scale-[1.02]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-950/65 text-white"
+            >
+              <Play className="h-3 w-3 fill-current" />
+            </span>
+          </>
+        ) : (
+          <img
+            src={imageUrl}
+            alt={prompt.title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+            className="block h-auto w-full transition-transform duration-200 group-hover:scale-[1.02]"
+          />
+        )
       ) : (
         <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 via-slate-50 to-indigo-50/70 p-4 text-center text-slate-500 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/50 dark:text-slate-400">
           <Code2 className="h-5 w-5 text-indigo-500/80" />
@@ -80,8 +104,8 @@ export function PromptGalleryTile({
             <button
               type="button"
               onClick={onViewImage}
-              aria-label={`View original image for ${prompt.title}`}
-              title="View original image"
+              aria-label={`View original ${isVideo ? 'video' : 'image'} for ${prompt.title}`}
+              title={`View original ${isVideo ? 'video' : 'image'}`}
               className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-slate-950/70 text-white transition-colors hover:bg-slate-900"
             >
               <Maximize2 className="h-3.5 w-3.5" />

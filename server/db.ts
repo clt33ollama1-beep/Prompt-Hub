@@ -142,26 +142,45 @@ const IMAGE_EXT_MAP: Record<string, string> = {
   'image/bmp': 'bmp',
 };
 
+const VIDEO_EXT_MAP: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'video/x-m4v': 'm4v',
+  'video/ogg': 'ogv',
+};
+
+const MEDIA_EXT_MAP: Record<string, string> = {
+  ...IMAGE_EXT_MAP,
+  ...VIDEO_EXT_MAP,
+};
+
 export function saveUploadedImageBuffer(buffer: Buffer, mimeType: string): string {
   const cleanMime = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
-  const ext = IMAGE_EXT_MAP[cleanMime];
+  const ext = MEDIA_EXT_MAP[cleanMime];
   if (!ext) {
-    throw new Error('Unsupported image format. Please upload PNG, JPEG, WebP, GIF, AVIF, or BMP.');
+    throw new Error(
+      'Unsupported media format. Please upload PNG, JPEG, WebP, GIF, AVIF, BMP, MP4, WebM, MOV, M4V, or OGG.'
+    );
   }
   if (buffer.length === 0) {
-    throw new Error('Uploaded image file is empty.');
+    throw new Error('Uploaded media file is empty.');
   }
-  const filename = `img-${crypto.randomBytes(8).toString('hex')}.${ext}`;
+  const prefix = cleanMime in VIDEO_EXT_MAP ? 'vid' : 'img';
+  const filename = `${prefix}-${crypto.randomBytes(8).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
   return `/uploads/${filename}`;
 }
 
 export function saveUploadedImage(dataUrl: string): string {
-  const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif|avif|bmp));base64,([A-Za-z0-9+/=]+)$/.exec(
-    dataUrl.trim()
-  );
+  const match =
+    /^data:((?:image\/(?:png|jpeg|jpg|webp|gif|avif|bmp)|video\/(?:mp4|webm|quicktime|x-m4v|ogg)));base64,([A-Za-z0-9+/=]+)$/.exec(
+      dataUrl.trim()
+    );
   if (!match) {
-    throw new Error('Unsupported image format. Please upload PNG, JPEG, WebP, GIF, AVIF, or BMP.');
+    throw new Error(
+      'Unsupported media format. Please upload PNG, JPEG, WebP, GIF, AVIF, BMP, MP4, WebM, MOV, M4V, or OGG.'
+    );
   }
   const mime = match[1];
   const buffer = Buffer.from(match[2], 'base64');
